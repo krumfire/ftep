@@ -135,6 +135,7 @@ src/components/           signature pad and signature block
 src/pages/                login/register, sessions, admin, users, print view
 src/lib/firebaseBackend.js  Firebase Auth + Firestore
 src/lib/cloudinary.js     essay uploads
+src/changelog.js          version history shown in the app ("What's new"); also CHANGELOG.md
 src/lib/notify.js         email notification wording + sending
 apps-script/Code.gs       Google Apps Script email sender (paste into script.google.com)
 src/lib/demoBackend.js    browser-only demo mode

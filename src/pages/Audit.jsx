@@ -46,8 +46,8 @@ export default function Audit() {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const exportCsv = () => {
-    const head = ['Date/time', 'User', 'User email', 'User role', 'Category', 'Action', 'Trainee / session', 'Summary', 'Details'];
-    const body = shown.map((r) => [fmtDateTime(r.at), r.actor_name, r.actor_email, r.actor_role, r.category, r.action, r.trainee_name, r.summary, r.details]);
+    const head = ['Date/time', 'User', 'User email', 'User role', 'Category', 'Action', 'Trainee / session', 'Summary', 'Details', 'App version'];
+    const body = shown.map((r) => [fmtDateTime(r.at), r.actor_name, r.actor_email, r.actor_role, r.category, r.action, r.trainee_name, r.summary, r.details, r.app_version || '']);
     download(`FTEP-audit-log-${today()}.csv`, toCsv([head, ...body]), 'text/csv');
     backend.logAction({ action: 'export.audit_csv', category: 'Exports', summary: `Exported audit log CSV (${shown.length} entries)` });
   };

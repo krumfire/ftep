@@ -12,6 +12,8 @@ import Users from './pages/Users.jsx';
 import Profile from './pages/Profile.jsx';
 import Audit from './pages/Audit.jsx';
 import AdminLayout from './pages/AdminLayout.jsx';
+import WhatsNew from './pages/WhatsNew.jsx';
+import { APP_VERSION } from './version.js';
 import Icon from './components/Icon.jsx';
 
 const AuthCtx = createContext(null);
@@ -92,9 +94,13 @@ export default function App() {
             <Route path="/users" element={<Navigate to="/admin/users" replace />} />
             <Route path="/audit" element={<Navigate to="/admin/audit" replace />} />
             <Route path="/profile" element={<Protected><Profile /></Protected>} />
+            <Route path="/whats-new" element={<WhatsNew />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </main>
+        <footer className="app-foot no-print">
+          Krum Fire Department FTEP · <Link to="/whats-new">Version {APP_VERSION}</Link>
+        </footer>
       </HashRouter>
     </AuthCtx.Provider>
   );

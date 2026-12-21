@@ -1,0 +1,48 @@
+# Changelog
+
+All notable changes to the KFD Paramedic FTEP app. The app shows this list on its "What's new" page (click the version number at the bottom of any page).
+
+Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
+
+## 1.7.0 (2026-12-21)
+
+- Version number shown at the bottom of every page, with this “What’s new” history of changes
+- Each audit log entry records the app version it was made with
+
+## 1.6.0 (2026-12-21)
+
+- Admins can edit users (name, rank/title, employee ID #, role); name changes carry over to FTEP sessions
+
+## 1.5.1 (2026-12-21) - Fixes
+
+- Fixed “You do not have permission” when creating an FTEP session (database rules update)
+- Fixed trainees being unable to sign forms
+- Deleted users now see “account deleted” instead of a permission error
+- Check lists always appear in workbook order
+
+## 1.5.0 (2026-12-21)
+
+- Cleaner mobile layout: icon buttons, grouped Export menu, ⋮ menu for user actions, compact cards
+
+## 1.4.0 (2026-12-21)
+
+- Admin area reorganized into tabs: FTEP Sessions, Users and Audit Log
+- Resend the new account email to restored (or any) users
+
+## 1.3.0 (2026-12-21)
+
+- Admins can delete and restore users
+- Audit log of all activity: who did what, and when
+
+## 1.2.0 (2026-12-21)
+
+- Email notifications from the department Gmail (via Google Apps Script): welcome email, added to a session, and admin alert on a new user’s first sign-in
+
+## 1.1.0 (2026-12-21)
+
+- Admins can create users and assign roles
+- Layout spacing fixes; “+” removed from New buttons
+
+## 1.0.0 (2026-12-20)
+
+- First release: email/password accounts, the full Paramedic FTO Workbook (objectives, 14 check lists, airway check off, megacodes, run evaluations, trainee evaluation of FTO, essay), drawn signatures with form locking, admin panel with print and export

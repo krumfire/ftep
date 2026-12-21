@@ -1,6 +1,7 @@
 // Picks the Firebase backend when it is configured, otherwise the in-browser demo backend,
 // and wraps it so every change made through the app is written to the audit trail.
 import { demoBackend } from './demoBackend.js';
+import { APP_VERSION } from '../version.js';
 import { docTitle, DOC_TYPES, CHECKLISTS, WORKBOOK, RUN_EVAL_ITEMS, ROLES } from '../forms/definitions.js';
 
 const configured = Boolean(import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID);
@@ -84,6 +85,7 @@ async function record(entry, actor) {
       trainee_name: entry.session_id ? await sessionLabel(entry.session_id) : '',
       target_id: null,
       details: '',
+      app_version: APP_VERSION,
       ...entry,
     });
   } catch (e) {
