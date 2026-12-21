@@ -46,6 +46,13 @@ export function MoreMenu({ items, label = 'More actions', icon = 'more', text })
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
   const ref = useRef(null);
+  const btn = useRef(null);
+  // Fixed positioning so the menu isn't clipped by scrolling tables; it follows the button on scroll.
+  const place = () => {
+    const r = btn.current.getBoundingClientRect();
+    const below = window.innerHeight - r.bottom > 160;
+    setPos(below ? { top: r.bottom + 4, right: window.innerWidth - r.right } : { bottom: window.innerHeight - r.top + 4, right: window.innerWidth - r.right });
+  };
   useEffect(() => {
     if (!open) return undefined;
     const close = (e) => {
@@ -53,26 +60,23 @@ export function MoreMenu({ items, label = 'More actions', icon = 'more', text })
     };
     const closeNow = () => setOpen(false);
     document.addEventListener('pointerdown', close);
-    window.addEventListener('scroll', closeNow, true);
+    window.addEventListener('scroll', place, true);
     window.addEventListener('resize', closeNow);
     return () => {
       document.removeEventListener('pointerdown', close);
-      window.removeEventListener('scroll', closeNow, true);
+      window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', closeNow);
     };
   }, [open]);
-  // Fixed positioning so the menu isn't clipped by scrolling tables.
-  const toggle = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const below = window.innerHeight - r.bottom > 160;
-    setPos(below ? { top: r.bottom + 4, right: window.innerWidth - r.right } : { bottom: window.innerHeight - r.top + 4, right: window.innerWidth - r.right });
+  const toggle = () => {
+    place();
     setOpen(!open);
   };
   const shown = items.filter(Boolean);
   if (!shown.length) return null;
   return (
     <div className="menu" ref={ref}>
-      <button className={`btn ${text ? 'compact' : 'icon-only'}`} aria-haspopup="menu" aria-expanded={open} title={label} aria-label={label} onClick={toggle}>
+      <button ref={btn} className={`btn ${text ? 'compact' : 'icon-only'}`} aria-haspopup="menu" aria-expanded={open} title={label} aria-label={label} onClick={toggle}>
         <Icon name={icon} />
         {text && <span className="btn-label">{text}</span>}
       </button>

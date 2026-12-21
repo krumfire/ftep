@@ -136,3 +136,11 @@ export function sessionDetailCsv(session, docs, sigs, profileName) {
   }
   return toCsv(rows);
 }
+
+// Consistent order for a session's forms (workbook order; repeated forms by date created).
+const TYPE_ORDER = ['completion', 'workbook', 'checklist', 'airway', 'megacode', 'run_eval', 'trainee_fto_eval', 'essay'];
+export function sortDocs(docs) {
+  const ck = (d) => (d.type === 'checklist' ? CHECKLISTS.findIndex((c) => c.key === d.key) : 0);
+  return [...docs].sort((a, b) =>
+    TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) || ck(a) - ck(b) || (a.created_at || '').localeCompare(b.created_at || ''));
+}

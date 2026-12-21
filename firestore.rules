@@ -24,7 +24,9 @@ service cloud.firestore {
 
     // ---- profiles ----
     match /profiles/{userId} {
-      allow read: if signedIn();
+      // Everyone signed in can read profiles; a deleted user can still read their own
+      // (so the app can tell them their account was deleted).
+      allow read: if signedIn() || (request.auth != null && userId == request.auth.uid);
       // Anyone may create their own profile, but only as a trainee.
       // Administrators may create a profile for someone else with any role.
       allow create: if (signedIn() && userId == uid() && request.resource.data.role == 'trainee') || isAdmin();

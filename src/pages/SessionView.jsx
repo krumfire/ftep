@@ -4,7 +4,7 @@ import { backend } from '../lib/backend.js';
 import { useAuth } from '../App.jsx';
 import { useSessionBundle, exportSessionJson } from '../lib/useSession.js';
 import { docTitle } from '../forms/definitions.js';
-import { sessionProgress, docStatus, download, sessionDetailCsv, today } from '../lib/util.js';
+import { sortDocs, sessionProgress, docStatus, download, sessionDetailCsv, today } from '../lib/util.js';
 import { SessionFields } from './NewSession.jsx';
 import Icon, { IconButton, MoreMenu } from '../components/Icon.jsx';
 
@@ -121,7 +121,7 @@ export default function SessionView() {
       </div>
 
       {GROUPS.map((g) => {
-        const list = docs.filter((d) => g.types.includes(d.type)).sort((a, b) => g.types.indexOf(a.type) - g.types.indexOf(b.type));
+        const list = sortDocs(docs.filter((d) => g.types.includes(d.type)));
         return (
           <section key={g.title} className="mt">
             <div className="row between section-head">

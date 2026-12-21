@@ -5,9 +5,8 @@ import { useSessionBundle } from '../lib/useSession.js';
 import { docTitle } from '../forms/definitions.js';
 import { EDITORS } from '../forms/Editors.jsx';
 import SignatureBlock from '../components/SignatureBlock.jsx';
-import { fmtDateTime } from '../lib/util.js';
+import { fmtDateTime, sortDocs } from '../lib/util.js';
 
-const ORDER = ['completion', 'workbook', 'checklist', 'airway', 'megacode', 'run_eval', 'trainee_fto_eval', 'essay'];
 
 // Read-only, print-friendly view of one form or a whole FTEP book.
 export default function PrintSession() {
@@ -17,7 +16,7 @@ export default function PrintSession() {
   if (loading) return <div className="page muted">Loading…</div>;
   if (error) return <div className="page"><div className="alert error">{error}</div></div>;
 
-  const list = (did ? docs.filter((d) => d.id === did) : [...docs].sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)));
+  const list = did ? docs.filter((d) => d.id === did) : sortDocs(docs);
   const ctx = { user, profiles, isTrainee: false, staffEdit: false, traineeEdit: false, adminEdit: false };
 
   return (

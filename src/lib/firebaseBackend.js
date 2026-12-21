@@ -3,11 +3,11 @@
 // Access rules are enforced server-side by firestore.rules.
 import { initializeApp, deleteApp } from 'firebase/app';
 import {
-  getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  getAuth, connectAuthEmulator, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   signOut as fbSignOut, sendPasswordResetEmail,
 } from 'firebase/auth';
 import {
-  initializeFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
+  initializeFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
   query, where, writeBatch, serverTimestamp, orderBy, limit as qLimit, startAfter,
 } from 'firebase/firestore';
 import { initialDocuments } from '../forms/definitions.js';
@@ -23,6 +23,11 @@ const config = {
 const app = initializeApp(config);
 const auth = getAuth(app);
 const fs = initializeFirestore(app, { ignoreUndefinedProperties: true });
+// Local testing against the Firebase emulators (never set in production builds).
+if (import.meta.env.VITE_FIREBASE_EMULATOR) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(fs, '127.0.0.1', 8080);
+}
 
 const nowIso = () => new Date().toISOString();
 const withId = (snap) => ({ id: snap.id, ...snap.data() });
@@ -145,6 +150,7 @@ export const firebaseBackend = {
     const tmp = initializeApp(config, `create-user-${Date.now()}`);
     try {
       const tmpAuth = getAuth(tmp);
+      if (import.meta.env.VITE_FIREBASE_EMULATOR) connectAuthEmulator(tmpAuth, 'http://127.0.0.1:9099', { disableWarnings: true });
       const cred = await createUserWithEmailAndPassword(tmpAuth, email.trim(), password);
       const profile = {
         email: email.trim().toLowerCase(), full_name, rank: rank || '', employee_id: employee_id || '', role: role || 'trainee',
@@ -325,8 +331,8 @@ export const firebaseBackend = {
     if (slot_role === 'admin' && u.role !== 'admin') throw new Error('Only an administrator can sign here.');
     // Deterministic id = one signature per slot per document.
     const id = `${document_id}_${slot}`;
-    const existing = await getDoc(doc(fs, 'signatures', id));
-    if (existing.exists()) throw new Error('Already signed.');
+    // (No read-before-write: trainees can't read a signature that doesn't exist yet. If the slot is
+    // already signed, the write counts as an update, which the rules always deny.)
     const sig = {
       session_id, document_id, trainee_id: s.trainee_id, slot, slot_role, image,
       signer_id: u.id, signer_name: u.full_name, signer_rank: u.rank || '', signer_employee_id: u.employee_id || '', signer_role: u.role,
