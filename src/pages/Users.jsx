@@ -26,13 +26,70 @@ export default function Users() {
     }
   };
 
+  const blank = { full_name: '', rank: '', employee_id: '', email: '', password: '', role: 'trainee', sendReset: backend.mode !== 'demo' };
+  const [adding, setAdding] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [ok, setOk] = useState('');
+  const genPassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    const a = crypto.getRandomValues(new Uint32Array(12));
+    return [...a].map((n) => chars[n % chars.length]).join('');
+  };
+  const create = async (e) => {
+    e.preventDefault();
+    setErr('');
+    setOk('');
+    if (adding.password.length < 8) return setErr('Temporary password must be at least 8 characters.');
+    setBusy(true);
+    try {
+      await backend.createUser(adding);
+      setOk(`Created ${adding.full_name} (${ROLES[adding.role]}).${adding.sendReset ? ' A password setup email was sent to them.' : ` Give them their temporary password: ${adding.password}`}`);
+      setAdding(null);
+      await load();
+    } catch (x) {
+      setErr(x.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const af = (k) => (e) => setAdding({ ...adding, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+
   const shown = (list || []).filter((p) => `${p.full_name} ${p.email} ${p.rank}`.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <div className="page">
-      <h1>Users</h1>
-      <p className="muted">Everyone who registers starts as a trainee. Promote FTOs and administrators (EMS Administrator, EMS Captain, Assistant Chief, Medical Director) here.</p>
+      <div className="row between wrap page-head">
+        <h1>Users</h1>
+        {!adding && <button className="btn primary" onClick={() => { setOk(''); setAdding({ ...blank, password: genPassword() }); }}>Add user</button>}
+      </div>
+      <p className="muted">People who register themselves start as trainees. Administrators can add users here and assign or change anyone’s role (FTO, or Administrator for the EMS Administrator, EMS Captain, Assistant Chief and Medical Director).</p>
       {err && <div className="alert error">{err}</div>}
+      {ok && <div className="alert ok">{ok}</div>}
+      {adding && (
+        <form className="card mt" onSubmit={create}>
+          <h3>Add user</h3>
+          <label className="field"><span>Full name</span><input value={adding.full_name} onChange={af('full_name')} required /></label>
+          <div className="grid2">
+            <label className="field"><span>Rank / Title</span><input value={adding.rank} onChange={af('rank')} /></label>
+            <label className="field"><span>Employee ID #</span><input value={adding.employee_id} onChange={af('employee_id')} /></label>
+            <label className="field"><span>Email</span><input type="email" value={adding.email} onChange={af('email')} required /></label>
+            <label className="field">
+              <span>Role</span>
+              <select value={adding.role} onChange={af('role')}>
+                {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>Temporary password</span><input value={adding.password} onChange={af('password')} required /></label>
+          </div>
+          {backend.mode !== 'demo' && (
+            <label className="check"><input type="checkbox" checked={adding.sendReset} onChange={af('sendReset')} /> Email them a link to set their own password</label>
+          )}
+          <div className="row gap mt">
+            <button className="btn primary" disabled={busy}>{busy ? 'Creating…' : 'Create user'}</button>
+            <button type="button" className="btn ghost" onClick={() => setAdding(null)}>Cancel</button>
+          </div>
+        </form>
+      )}
       <input placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} className="mt" />
       <div className="table-wrap mt">
         <table className="tbl stack">

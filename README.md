@@ -13,13 +13,13 @@ Web app for the Krum Fire Department Paramedic Field Training & Evaluation Progr
 - Trainee Evaluation of Field Training Officer
 - FTO Essay: the trainee uploads the essay and the EMS Captain scores it against the criteria
 
-**Accounts and roles.** People register with an email and password. New accounts start as **Trainee**. An **Administrator** promotes people to **Field Training Officer** or **Administrator** on the Users page.
+**Accounts and roles.** People can register themselves with an email and password, and those accounts start as **Trainee**. On the Users page, an **Administrator** can also **Add user**: they create the account with any role and either set a temporary password or have Firebase email the person a link to set their own. Administrators can change anyone's role at any time.
 
 | Role | Can do |
 |---|---|
 | Trainee | See their own FTEP book, write run-eval self-evaluations, fill out the FTO evaluation, upload the essay, sign the trainee lines |
 | FTO | Start FTEP sessions, fill out every form, initial line items, sign the FTO/preceptor lines |
-| Administrator | Everything an FTO can do, plus the admin panel, user roles, admin signature lines (EMS Administrator, EMS Captain, Assistant Chief, Medical Director), unlocking signed forms and deleting sessions |
+| Administrator | Everything an FTO can do, plus the admin panel, creating users and assigning roles, admin signature lines (EMS Administrator, EMS Captain, Assistant Chief, Medical Director), unlocking signed forms and deleting sessions |
 
 **Signatures.** Each person signs with a finger, stylus or mouse while logged in to their own account. The app saves the signature image along with the signer's name, rank, ID # and the time. Once every required signature on a form is in, the form locks. Only an administrator can unlock it, either directly or by removing a signature.
 
@@ -36,7 +36,7 @@ Web app for the Krum Fire Department Paramedic Field Training & Evaluation Progr
 1. Go to https://console.firebase.google.com and create a project (for example `krum-fire-ftep`). Google Analytics is optional.
 2. **Authentication** > Get started > **Email/Password** > Enable.
 3. **Firestore Database** > Create database > choose a location (us-central or another US region) > start in **production mode**.
-4. Firestore > **Rules**: paste in the contents of [`firestore.rules`](firestore.rules) and click **Publish**. (Or run `npx firebase-tools deploy --only firestore:rules`.)
+4. Firestore > **Rules**: paste in (and re-publish whenever this file changes) the contents of [`firestore.rules`](firestore.rules) and click **Publish**. (Or run `npx firebase-tools deploy --only firestore:rules`.)
 5. Project settings (gear icon) > General > Your apps > **Web app** (`</>`). Register it and copy the `apiKey`, `authDomain`, `projectId` and `appId` values.
 6. Authentication > Settings > **Authorized domains**: add `krumfire.github.io` (plus your custom domain, if you use one).
 

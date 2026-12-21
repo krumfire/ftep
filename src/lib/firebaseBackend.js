@@ -1,7 +1,7 @@
 // Firebase backend: Firebase Authentication (email/password) + Cloud Firestore.
 // Files (essays) are uploaded to Cloudinary (see cloudinary.js).
 // Access rules are enforced server-side by firestore.rules.
-import { initializeApp } from 'firebase/app';
+import { initializeApp, deleteApp } from 'firebase/app';
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   signOut as fbSignOut, sendPasswordResetEmail,
@@ -13,12 +13,13 @@ import {
 import { initialDocuments } from '../forms/definitions.js';
 import { uploadToCloudinary } from './cloudinary.js';
 
-const app = initializeApp({
+const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
-});
+};
+const app = initializeApp(config);
 const auth = getAuth(app);
 const fs = initializeFirestore(app, { ignoreUndefinedProperties: true });
 
@@ -107,6 +108,27 @@ export const firebaseBackend = {
   }),
   resetPassword: wrap(async (email) => {
     await sendPasswordResetEmail(auth, email.trim());
+  }),
+
+  // Admin creates an account for someone else. A temporary second Firebase app is used
+  // so the administrator stays signed in as themselves.
+  createUser: wrap(async ({ email, password, full_name, rank, employee_id, role, sendReset }) => {
+    const u = await requireUser();
+    if (u.role !== 'admin') throw new Error('Only administrators can create users.');
+    const tmp = initializeApp(config, `create-user-${Date.now()}`);
+    try {
+      const tmpAuth = getAuth(tmp);
+      const cred = await createUserWithEmailAndPassword(tmpAuth, email.trim(), password);
+      await setDoc(doc(fs, 'profiles', cred.user.uid), {
+        email: email.trim().toLowerCase(), full_name, rank: rank || '', employee_id: employee_id || '', role: role || 'trainee',
+        created_at: nowIso(), created_by: u.id,
+      });
+      if (sendReset) await sendPasswordResetEmail(tmpAuth, email.trim());
+      await fbSignOut(tmpAuth);
+      return { id: cred.user.uid };
+    } finally {
+      await deleteApp(tmp);
+    }
   }),
 
   // ---- profiles ----

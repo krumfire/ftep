@@ -76,7 +76,7 @@ export default function NewSession() {
     <div className="page narrow">
       <h1>New FTEP session</h1>
       <p className="muted">Creates the trainee’s Paramedic FTO Workbook: cover sheet, training objectives, all 14 skills check lists, airway check off, trainee evaluation of FTO and essay. Run evaluations and megacodes are added as they happen.</p>
-      <form className="card" onSubmit={submit}>
+      <form className="card mt" onSubmit={submit}>
         <SessionFields f={f} setF={setF} profiles={profiles} />
         {err && <div className="alert error">{err}</div>}
         <button className="btn primary" disabled={busy}>{busy ? 'Creating…' : 'Create session'}</button>

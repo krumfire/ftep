@@ -73,6 +73,19 @@ export const demoBackend = {
     emit();
     return { needsConfirmation: false };
   },
+  async createUser({ email, password, full_name, rank, employee_id, role }) {
+    const d = db();
+    const u = requireUser(d);
+    if (u.role !== 'admin') throw new Error('Only administrators can create users.');
+    email = email.trim().toLowerCase();
+    if (d.users.some((x) => x.email === email)) throw new Error('An account with that email already exists.');
+    const salt = uid();
+    const id = uid();
+    d.users.push({ id, email, salt, hash: await hash(password, salt) });
+    d.profiles.push({ id, email, full_name, rank: rank || '', employee_id: employee_id || '', role: role || 'trainee', created_at: now(), created_by: u.id });
+    save(d);
+    return { id };
+  },
   async signIn({ email, password }) {
     const d = db();
     const u = d.users.find((x) => x.email === email.trim().toLowerCase());

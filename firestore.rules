@@ -23,7 +23,8 @@ service cloud.firestore {
     match /profiles/{userId} {
       allow read: if signedIn();
       // Anyone may create their own profile, but only as a trainee.
-      allow create: if signedIn() && userId == uid() && request.resource.data.role == 'trainee';
+      // Administrators may create a profile for someone else with any role.
+      allow create: if (signedIn() && userId == uid() && request.resource.data.role == 'trainee') || isAdmin();
       // Users may edit their own name/rank/ID, never their role. Admins may edit anything.
       allow update: if isAdmin() || (signedIn() && userId == uid() && unchanged('role') && unchanged('email'));
       allow delete: if isAdmin();

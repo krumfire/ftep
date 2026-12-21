@@ -70,7 +70,7 @@ export default function SessionView() {
 
   return (
     <div className="page">
-      <div className="row between wrap">
+      <div className="row between wrap page-head">
         <div>
           <Link to="/" className="small">← Sessions</Link>
           <h1>{session.trainee_name}</h1>
@@ -114,9 +114,9 @@ export default function SessionView() {
         const list = docs.filter((d) => g.types.includes(d.type)).sort((a, b) => g.types.indexOf(a.type) - g.types.indexOf(b.type));
         return (
           <section key={g.title} className="mt">
-            <div className="row between">
+            <div className="row between section-head">
               <h2>{g.title}</h2>
-              {g.add && staff && <button className="btn small primary" onClick={() => add(g.add)}>+ New</button>}
+              {g.add && staff && <button className="btn small primary" onClick={() => add(g.add)}>New</button>}
             </div>
             {list.length === 0 && <p className="muted small">None yet.</p>}
             <ul className="doc-list">

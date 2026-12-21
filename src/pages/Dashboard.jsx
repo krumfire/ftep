@@ -26,9 +26,9 @@ export default function Dashboard() {
 
   return (
     <div className="page">
-      <div className="row between wrap">
+      <div className="row between wrap page-head">
         <h1>{staff ? 'FTEP Sessions' : 'My Field Training'}</h1>
-        {staff && <Link to="/new" className="btn primary">+ New FTEP session</Link>}
+        {staff && <Link to="/new" className="btn primary">New FTEP session</Link>}
       </div>
       {err && <div className="alert error">{err}</div>}
       {!rows && !err && <p className="muted">Loading…</p>}

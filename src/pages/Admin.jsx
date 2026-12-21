@@ -65,7 +65,7 @@ export default function Admin() {
 
   return (
     <div className="page">
-      <div className="row between wrap">
+      <div className="row between wrap page-head">
         <h1>Admin: all FTEP sessions</h1>
         <div className="row gap wrap">
           <button className="btn" onClick={exportCsv} disabled={!all}>Export summary CSV</button>
