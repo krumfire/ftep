@@ -1,7 +1,7 @@
 // Demo backend: stores everything in this browser's localStorage.
 // For trying the app only. Data never leaves the device and is NOT secure.
 import { initialDocuments } from '../forms/definitions.js';
-import { welcomeMessages, sessionMessages, firstLoginMessages, renderText, sendEmails } from './notify.js';
+import { welcomeMessages, sessionMessages, firstLoginMessages, renderText } from './notify.js';
 
 const KEY = 'kfd-ftep-demo-v1';
 const AUTH_KEY = 'kfd-ftep-demo-auth';
@@ -48,7 +48,6 @@ function queueMail(d, messages) {
     d.outbox.unshift({ id: uid(), to: m.to, template: m.template, ...r, queued_at: now() });
     console.info('[demo email]', m.to.join(', '), r.subject);
   }
-  sendEmails(messages); // real email too, if EmailJS is configured
 }
 const isStaff = (u) => u && (u.role === 'fto' || u.role === 'admin');
 function canSeeSession(u, s) {

@@ -53,8 +53,8 @@ async function requireUser() {
 }
 const isStaff = (u) => u && (u.role === 'fto' || u.role === 'admin');
 
-// ---- email (EmailJS, see notify.js) ----
-const sendMail = sendEmails;
+// ---- email (Google Apps Script, see notify.js) ----
+const sendMail = (messages) => sendEmails(messages, () => auth.currentUser.getIdToken());
 async function listAdmins() {
   return (await getDocs(query(collection(fs, 'profiles'), where('role', '==', 'admin')))).docs.map(withId);
 }

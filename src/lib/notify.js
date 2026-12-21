@@ -1,7 +1,6 @@
-// Email notifications, sent through EmailJS (https://www.emailjs.com).
-// The app renders one of the templates below and hands EmailJS the recipient, subject and body.
-// EmailJS needs ONE generic template (see README): To = {{to_email}}, Subject = {{subject}},
-// Content = {{{html}}}.
+// Email notifications, sent by a Google Apps Script web app running as the department Gmail
+// account (apps-script/Code.gs). The app renders one of the templates below and POSTs it, with
+// the signed-in user's Firebase ID token, to the script URL in VITE_EMAIL_SCRIPT_URL.
 
 const wrap = (body) => `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#1b1d29">
 <div style="background:#24215c;color:#fff;padding:14px 18px;border-bottom:4px solid #d71920">
@@ -153,35 +152,35 @@ export function render(template, data) {
 }
 export const renderText = render;
 
-// ---- EmailJS ----
-const EMAILJS = {
-  service: import.meta.env.VITE_EMAILJS_SERVICE_ID,
-  template: import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-  key: import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
-};
-export const emailConfigured = Boolean(EMAILJS.service && EMAILJS.template && EMAILJS.key);
+// ---- Google Apps Script sender ----
+const SCRIPT_URL = import.meta.env.VITE_EMAIL_SCRIPT_URL;
+export const emailConfigured = Boolean(SCRIPT_URL);
 
-// Sends each message. Failures are logged and never block the action that triggered them.
-export async function sendEmails(messages) {
+// Sends each message. `getToken` returns the signed-in user's Firebase ID token.
+// Failures are logged and never block the action that triggered them.
+export async function sendEmails(messages, getToken) {
   if (!messages.length) return;
-  if (!emailConfigured) {
-    console.info('Email not configured (VITE_EMAILJS_*); skipped', messages.map((m) => m.template));
+  if (!emailConfigured || !getToken) {
+    console.info('Email not configured (VITE_EMAIL_SCRIPT_URL); skipped', messages.map((m) => m.template));
+    return;
+  }
+  let idToken;
+  try {
+    idToken = await getToken();
+  } catch (e) {
+    console.warn('Email skipped: no sign-in token', e);
     return;
   }
   for (const m of messages) {
     const r = render(m.template, m.data);
     try {
-      const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      // text/plain + no-cors avoids a CORS preflight, which Apps Script web apps don't answer.
+      await fetch(SCRIPT_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          service_id: EMAILJS.service,
-          template_id: EMAILJS.template,
-          user_id: EMAILJS.key,
-          template_params: { to_email: m.to.join(','), subject: r.subject, html: r.html, text: r.text },
-        }),
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ idToken, to: m.to, subject: r.subject, html: r.html, text: r.text }),
       });
-      if (!res.ok) console.warn('Email failed', m.template, res.status, await res.text());
     } catch (e) {
       console.warn('Email failed', m.template, e);
     }
