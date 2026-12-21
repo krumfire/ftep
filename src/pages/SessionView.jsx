@@ -6,6 +6,7 @@ import { useSessionBundle, exportSessionJson } from '../lib/useSession.js';
 import { docTitle } from '../forms/definitions.js';
 import { sessionProgress, docStatus, download, sessionDetailCsv, today } from '../lib/util.js';
 import { SessionFields } from './NewSession.jsx';
+import Icon, { IconButton, MoreMenu } from '../components/Icon.jsx';
 
 const GROUPS = [
   { title: 'Workbook', types: ['completion', 'workbook'] },
@@ -81,11 +82,18 @@ export default function SessionView() {
             {' '}<span className={`badge ${session.status === 'complete' ? 'ok' : ''}`}>{session.status}</span>
           </div>
         </div>
-        <div className="row gap wrap">
-          <Link className="btn" to={`/s/${sid}/print`}>Print book</Link>
-          <button className="btn" onClick={exportJson}>Export JSON</button>
-          <button className="btn" onClick={exportCsv}>Export CSV</button>
-          {staff && <button className="btn" onClick={() => setEditing({ ...session })}>Edit details</button>}
+        <div className="toolbar">
+          <IconButton as={Link} to={`/s/${sid}/print`} icon="print" label="Print book" compact />
+          {staff && <IconButton icon="edit" label="Edit details" compact onClick={() => setEditing({ ...session })} />}
+          <MoreMenu
+            items={[
+              { icon: 'download', label: 'Export JSON', onClick: exportJson },
+              { icon: 'download', label: 'Export CSV', onClick: exportCsv },
+            ]}
+            label="Export"
+            icon="download"
+            text="Export"
+          />
         </div>
       </div>
       {err && <div className="alert error">{err}</div>}
@@ -109,7 +117,7 @@ export default function SessionView() {
         <div className="stat"><b>{p.airway}</b><span>successful airways</span></div>
         <div className="stat"><b>{p.runEvalsSigned}/{p.runEvals}</b><span>run evals signed</span></div>
         <div className="stat"><b>{p.megacodesPassed}/{p.megacodes}</b><span>megacodes passed</span></div>
-        <div className="stat"><b>{p.essay}</b><span>essay</span></div>
+        <div className="stat"><b className="stat-text">{p.essay}</b><span>essay</span></div>
       </div>
 
       {GROUPS.map((g) => {
@@ -118,7 +126,7 @@ export default function SessionView() {
           <section key={g.title} className="mt">
             <div className="row between section-head">
               <h2>{g.title}</h2>
-              {g.add && staff && <button className="btn small primary" onClick={() => add(g.add)}>New</button>}
+              {g.add && staff && <IconButton icon="plus" label="New" className="small primary" onClick={() => add(g.add)} />}
             </div>
             {list.length === 0 && <p className="muted small">None yet.</p>}
             <ul className="doc-list">

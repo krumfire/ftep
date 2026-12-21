@@ -3,6 +3,7 @@ import SignaturePad from './SignaturePad.jsx';
 import { backend } from '../lib/backend.js';
 import { DOC_TYPES, ROLES, requiredSigsSigned } from '../forms/definitions.js';
 import { fmtDateTime } from '../lib/util.js';
+import { IconButton } from './Icon.jsx';
 
 export function canSignSlot(slot, user, session) {
   if (!user) return false;
@@ -86,7 +87,7 @@ export default function SignatureBlock({ doc, session, user, signatures, onChang
                   <div className="sig-empty">Not signed</div>
                   <div className="muted small">Signed by: {slot.role === 'trainee' ? 'the trainee' : ROLES[slot.role]}</div>
                   {!readOnly && canSignSlot(slot, user, session) && (
-                    <button className="btn primary small no-print" onClick={() => start(slot)}>Sign</button>
+                    <IconButton icon="pen" label="Sign" className="primary small no-print" onClick={() => start(slot)} />
                   )}
                 </>
               )}

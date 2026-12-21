@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { backend } from '../lib/backend.js';
 import { sessionProgress, download, toCsv, today } from '../lib/util.js';
+import Icon, { IconButton, MoreMenu } from '../components/Icon.jsx';
 
 export default function Admin() {
   const [all, setAll] = useState(null);
@@ -67,12 +68,21 @@ export default function Admin() {
 
   return (
     <div className="page">
-      <div className="row between wrap page-head">
+      <div className="row between page-head">
         <h1>All FTEP sessions</h1>
-        <div className="row gap wrap">
-          <button className="btn" onClick={exportCsv} disabled={!all}>Export summary CSV</button>
-          <button className="btn" onClick={exportBackup} disabled={!all}>Export full backup (JSON)</button>
-          <button className="btn" onClick={() => window.print()} disabled={!all}>Print list</button>
+        <div className="toolbar">
+          <IconButton icon="print" label="Print list" compact onClick={() => window.print()} disabled={!all} />
+          {all && (
+            <MoreMenu
+              items={[
+                { icon: 'download', label: 'Export summary CSV', onClick: exportCsv },
+                { icon: 'download', label: 'Export full backup (JSON)', onClick: exportBackup },
+              ]}
+              label="Export"
+              icon="download"
+              text="Export"
+            />
+          )}
         </div>
       </div>
       {err && <div className="alert error">{err}</div>}
@@ -102,19 +112,19 @@ export default function Admin() {
                   <td data-label="Trainee"><Link to={`/s/${s.id}`}><b>{s.trainee_name}</b></Link><div className="muted small">{s.level}</div></td>
                   <td data-label="FTO(s)">{[s.fto1_name, s.fto2_name].filter(Boolean).join(', ') || '—'}</td>
                   <td data-label="Status"><span className={`badge ${s.status === 'complete' ? 'ok' : ''}`}>{s.status}</span></td>
-                  <td data-label="Started">{s.start_date || '—'}</td>
+                  <td className="hide-mobile" data-label="Started">{s.start_date || '—'}</td>
                   <td data-label="Progress"><div className="progress small-bar"><div style={{ width: `${p.percent}%` }} /></div>{p.percent}%</td>
-                  <td data-label="Objectives">{p.workbook}</td>
-                  <td data-label="Tasks">{p.tasks}</td>
-                  <td data-label="Airways">{p.airway}</td>
-                  <td data-label="Run evals">{p.runEvalsSigned}/{p.runEvals}</td>
-                  <td data-label="Megacodes">{p.megacodesPassed}/{p.megacodes}</td>
-                  <td data-label="Essay">{p.essay}</td>
-                  <td data-label="Completion">{p.completion}</td>
+                  <td className="hide-mobile" data-label="Objectives">{p.workbook}</td>
+                  <td className="hide-mobile" data-label="Tasks">{p.tasks}</td>
+                  <td className="hide-mobile" data-label="Airways">{p.airway}</td>
+                  <td className="hide-mobile" data-label="Run evals">{p.runEvalsSigned}/{p.runEvals}</td>
+                  <td className="hide-mobile" data-label="Megacodes">{p.megacodesPassed}/{p.megacodes}</td>
+                  <td className="hide-mobile" data-label="Essay">{p.essay}</td>
+                  <td className="hide-mobile" data-label="Completion">{p.completion}</td>
                   <td data-label="Actions" className="no-print">
-                    <div className="row gap wrap">
-                      <Link className="btn small" to={`/s/${s.id}`}>View</Link>
-                      <Link className="btn small" to={`/s/${s.id}/print`}>Print</Link>
+                    <div className="row gap nowrap-row">
+                      <IconButton as={Link} to={`/s/${s.id}`} icon="eye" label="View" className="small" compact />
+                      <IconButton as={Link} to={`/s/${s.id}/print`} icon="print" label="Print" className="small" compact />
                     </div>
                   </td>
                 </tr>

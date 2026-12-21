@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { backend } from '../lib/backend.js';
 import { useAuth } from '../App.jsx';
 import { ROLES } from '../forms/definitions.js';
+import Icon, { IconButton, MoreMenu } from '../components/Icon.jsx';
 
 export default function Users() {
   const { user, refresh } = useAuth();
@@ -100,16 +101,16 @@ export default function Users() {
 
   return (
     <div className="page">
-      <div className="row between wrap page-head">
+      <div className="row between page-head">
         <h1>Users</h1>
-        {!adding && <button className="btn primary" onClick={() => { setOk(''); setAdding({ ...blank, password: genPassword() }); }}>Add user</button>}
+        {!adding && <IconButton icon="userPlus" label="Add user" className="primary" onClick={() => { setOk(''); setAdding({ ...blank, password: genPassword() }); }} />}
       </div>
-      <p className="muted">People who register themselves start as trainees. Administrators can add users here and assign or change anyone’s role (FTO, or Administrator for the EMS Administrator, EMS Captain, Assistant Chief and Medical Director).</p>
+      <p className="muted hide-mobile">People who register themselves start as trainees. Administrators can add users here and assign or change anyone’s role (FTO, or Administrator for the EMS Administrator, EMS Captain, Assistant Chief and Medical Director).</p>
       {err && <div className="alert error">{err}</div>}
       {ok && (
         <div className="alert ok row between wrap">
           <span>{ok}</span>
-          {restored && <button className="btn small primary" onClick={() => resend(restored)}>Resend new account email</button>}
+          {restored && <IconButton icon="mail" label="Resend new account email" className="small primary" onClick={() => resend(restored)} />}
         </div>
       )}
       {adding && (
@@ -159,12 +160,15 @@ export default function Users() {
                 </td>
                 <td data-label="">
                   {p.disabled ? (
-                    <button className="btn small" onClick={() => restore(p)}>Restore</button>
+                    <IconButton icon="restore" label="Restore" className="small" onClick={() => restore(p)} />
                   ) : (
-                    <div className="row gap nowrap-row">
-                      <button className="btn small" onClick={() => resend(p)} title="Send the new account email again, with a link to set a new password">Resend account email</button>
-                      {p.id !== user.id && <button className="btn small danger" onClick={() => remove(p)}>Delete</button>}
-                    </div>
+                    <MoreMenu
+                      label={`Actions for ${p.full_name}`}
+                      items={[
+                        { icon: 'mail', label: 'Resend account email', onClick: () => resend(p) },
+                        p.id !== user.id && { icon: 'trash', label: 'Delete user', onClick: () => remove(p), danger: true },
+                      ]}
+                    />
                   )}
                 </td>
               </tr>

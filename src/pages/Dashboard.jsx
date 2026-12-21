@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { backend } from '../lib/backend.js';
 import { useAuth } from '../App.jsx';
 import { sessionProgress, fmtDate } from '../lib/util.js';
+import { IconButton } from '../components/Icon.jsx';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -28,7 +29,7 @@ export default function Dashboard() {
     <div className="page">
       <div className="row between wrap page-head">
         <h1>{staff ? 'FTEP Sessions' : 'My Field Training'}</h1>
-        {staff && <Link to="/new" className="btn primary">New FTEP session</Link>}
+        {staff && <IconButton as={Link} to="/new" icon="plus" label="New FTEP session" className="primary" />}
       </div>
       {err && <div className="alert error">{err}</div>}
       {!rows && !err && <p className="muted">Loading…</p>}

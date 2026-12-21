@@ -4,6 +4,7 @@ import {
 } from './definitions.js';
 import { stamp, stampText, today, runEvalScore, airwayCounts, fmtDate } from '../lib/util.js';
 import { backend } from '../lib/backend.js';
+import { IconButton } from '../components/Icon.jsx';
 
 // Immutable "set value at path" helper: setIn(obj, ['a', 'b'], 1)
 function setIn(obj, path, value) {
@@ -194,7 +195,11 @@ export function AirwayEditor({ data, setData, session, ctx }) {
   const n = airwayCounts(rows, session);
   return (
     <div>
-      <p className="muted">{AIRWAY.intro}</p>
+      <p className="muted hide-mobile">{AIRWAY.intro}</p>
+      <details className="show-mobile-block muted">
+        <summary>Instructions</summary>
+        <p>{AIRWAY.intro}</p>
+      </details>
       <div className="stats">
         <div className="stat"><b>{n.successful}</b>/{AIRWAY.required}<span>successful (rated 1)</span></div>
         <div className="stat"><b>{n.fto1}</b>/{AIRWAY.requiredFto1}<span>with 1st FTO{session.fto1_name ? ` (${session.fto1_name})` : ''}</span></div>
@@ -230,12 +235,12 @@ export function AirwayEditor({ data, setData, session, ctx }) {
               <td data-label="FTO">
                 <StampCell value={r.stamp} user={ctx.user} canStamp={ctx.staffEdit} onStamp={() => setRow(i, { stamp: stamp(ctx.user) })} onClear={() => setRow(i, { stamp: null })} />
               </td>
-              <td className="no-print">{ctx.staffEdit && <button className="btn link small" onClick={() => removeRow(i)}>Delete</button>}</td>
+              <td className="no-print">{ctx.staffEdit && <IconButton icon="trash" label="Delete attempt" className="small ghost danger" compact onClick={() => removeRow(i)} />}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {ctx.staffEdit && <button className="btn no-print" onClick={add}>+ Add attempt</button>}
+      {ctx.staffEdit && <IconButton icon="plus" label="Add attempt" className="no-print" onClick={add} />}
       <label className="field">
         <span>Comments</span>
         <Area value={data.comments} onChange={(v) => setData((d) => ({ ...d, comments: v }))} disabled={!ctx.staffEdit} />

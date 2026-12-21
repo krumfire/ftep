@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { backend } from '../lib/backend.js';
 import { download, toCsv, today, fmtDateTime } from '../lib/util.js';
+import { IconButton } from '../components/Icon.jsx';
 
 const PAGE = 500;
 const CATEGORIES = ['Sign-in', 'Account', 'Users', 'Sessions', 'Forms', 'Signatures', 'Files', 'Exports'];
@@ -53,14 +54,14 @@ export default function Audit() {
 
   return (
     <div className="page">
-      <div className="row between wrap page-head">
+      <div className="row between page-head">
         <h1>Audit log</h1>
-        <div className="row gap wrap no-print">
-          <button className="btn" onClick={exportCsv} disabled={!shown.length}>Export CSV</button>
-          <button className="btn" onClick={() => window.print()} disabled={!shown.length}>Print</button>
+        <div className="toolbar no-print">
+          <IconButton icon="download" label="Export CSV" compact onClick={exportCsv} disabled={!shown.length} />
+          <IconButton icon="print" label="Print" compact onClick={() => window.print()} disabled={!shown.length} />
         </div>
       </div>
-      <p className="muted no-print">
+      <p className="muted no-print hide-mobile">
         Every sign-in, account change, session change, form edit, signature, upload and export is recorded here with who did it and when. Entries can’t be edited or deleted.
       </p>
       {err && <div className="alert error">{err}</div>}

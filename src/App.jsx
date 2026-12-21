@@ -12,6 +12,7 @@ import Users from './pages/Users.jsx';
 import Profile from './pages/Profile.jsx';
 import Audit from './pages/Audit.jsx';
 import AdminLayout from './pages/AdminLayout.jsx';
+import Icon from './components/Icon.jsx';
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
@@ -36,7 +37,7 @@ function Header() {
             <NavLink to="/" end>Sessions</NavLink>
             {user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
             <NavLink to="/profile">{user.full_name?.split(' ')[0] || 'Profile'}</NavLink>
-            <button className="btn ghost small" onClick={async () => { await signOut(); nav('/login'); }}>Sign out</button>
+            <button className="btn ghost small" onClick={async () => { await signOut(); nav('/login'); }}><Icon name="logout" size={16} /> Sign out</button>
           </nav>
         </>
       )}
@@ -69,7 +70,7 @@ export default function App() {
         <Header />
         {backend.mode === 'demo' && (
           <div className="demo-banner no-print">
-            Demo mode: data is saved only in this browser and is not secure. Configure Firebase to go live (see README).
+            <b>Demo mode</b><span className="hide-mobile">: data is saved only in this browser and is not secure. Configure Firebase to go live (see README).</span><span className="show-mobile"> · data stays in this browser</span>
           </div>
         )}
         <main>

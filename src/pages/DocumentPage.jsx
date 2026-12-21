@@ -6,6 +6,7 @@ import { useSessionBundle } from '../lib/useSession.js';
 import { docTitle } from '../forms/definitions.js';
 import { EDITORS } from '../forms/Editors.jsx';
 import SignatureBlock from '../components/SignatureBlock.jsx';
+import { IconButton } from '../components/Icon.jsx';
 
 export default function DocumentPage() {
   const { sid, did } = useParams();
@@ -93,11 +94,11 @@ export default function DocumentPage() {
     <div className="page doc-page">
       <div className="row between wrap no-print">
         <Link to={`/s/${sid}`} className="small">← {session.trainee_name}</Link>
-        <div className="row gap wrap">
-          <Link className="btn small" to={`/s/${sid}/print/${doc.id}`}>Print</Link>
-          {isAdmin && doc.locked && <button className="btn small" onClick={unlock}>Unlock</button>}
+        <div className="toolbar">
+          <IconButton as={Link} to={`/s/${sid}/print/${doc.id}`} icon="print" label="Print" className="small" compact />
+          {isAdmin && doc.locked && <IconButton icon="unlock" label="Unlock" className="small" compact onClick={unlock} />}
           {isStaff && ['run_eval', 'megacode'].includes(doc.type) && !doc.locked && (
-            <button className="btn small danger" onClick={del}>Delete</button>
+            <IconButton icon="trash" label="Delete" className="small danger" compact onClick={del} />
           )}
         </div>
       </div>
@@ -122,7 +123,7 @@ export default function DocumentPage() {
         <div className="savebar no-print">
           <span className="muted small">{dirty ? 'Unsaved changes' : msg || 'All changes saved'}</span>
           {err && <span className="alert error inline">{err}</span>}
-          <button className="btn primary" onClick={save} disabled={!dirty || saving}>{saving ? 'Saving…' : 'Save'}</button>
+          <IconButton icon="save" label={saving ? 'Saving…' : 'Save'} className="primary" onClick={save} disabled={!dirty || saving} />
         </div>
       )}
 
