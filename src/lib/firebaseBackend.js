@@ -1,0 +1,249 @@
+// Firebase backend: Firebase Authentication (email/password) + Cloud Firestore.
+// Files (essays) are uploaded to Cloudinary (see cloudinary.js).
+// Access rules are enforced server-side by firestore.rules.
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signOut as fbSignOut, sendPasswordResetEmail,
+} from 'firebase/auth';
+import {
+  initializeFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
+  query, where, writeBatch, serverTimestamp,
+} from 'firebase/firestore';
+import { initialDocuments } from '../forms/definitions.js';
+import { uploadToCloudinary } from './cloudinary.js';
+
+const app = initializeApp({
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+});
+const auth = getAuth(app);
+const fs = initializeFirestore(app, { ignoreUndefinedProperties: true });
+
+const nowIso = () => new Date().toISOString();
+const withId = (snap) => ({ id: snap.id, ...snap.data() });
+
+let profileCache = null;
+let ready = new Promise((res) => {
+  const off = onAuthStateChanged(auth, () => {
+    off();
+    res();
+  });
+});
+
+async function loadProfile(user) {
+  if (!user) return null;
+  const snap = await getDoc(doc(fs, 'profiles', user.uid));
+  return snap.exists() ? withId(snap) : null;
+}
+async function me() {
+  await ready;
+  if (!auth.currentUser) return null;
+  if (!profileCache || profileCache.id !== auth.currentUser.uid) profileCache = await loadProfile(auth.currentUser);
+  return profileCache;
+}
+async function requireUser() {
+  const u = await me();
+  if (!u) throw new Error('Not signed in');
+  return u;
+}
+const isStaff = (u) => u && (u.role === 'fto' || u.role === 'admin');
+
+function friendly(err) {
+  const map = {
+    'auth/email-already-in-use': 'An account with that email already exists.',
+    'auth/invalid-credential': 'Invalid email or password.',
+    'auth/wrong-password': 'Invalid email or password.',
+    'auth/user-not-found': 'Invalid email or password.',
+    'auth/weak-password': 'Password must be at least 6 characters.',
+    'auth/invalid-email': 'That email address is not valid.',
+    'permission-denied': 'You do not have permission to do that.',
+  };
+  return new Error(map[err.code] || err.message);
+}
+const wrap = (fn) => async (...args) => {
+  try {
+    return await fn(...args);
+  } catch (e) {
+    throw friendly(e);
+  }
+};
+
+async function visibleSessions(u) {
+  const col = collection(fs, 'sessions');
+  const q = isStaff(u) ? col : query(col, where('trainee_id', '==', u.id));
+  return (await getDocs(q)).docs.map(withId);
+}
+
+export const firebaseBackend = {
+  mode: 'firebase',
+
+  // ---- auth ----
+  getUser: me,
+  onAuthChange(fn) {
+    return onAuthStateChanged(auth, () => {
+      profileCache = null;
+      fn();
+    });
+  },
+  signUp: wrap(async ({ email, password, full_name, rank, employee_id }) => {
+    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    // New accounts are always trainees; an administrator promotes FTOs/admins in the Users page.
+    await setDoc(doc(fs, 'profiles', cred.user.uid), {
+      email: email.trim().toLowerCase(), full_name, rank: rank || '', employee_id: employee_id || '', role: 'trainee', created_at: nowIso(),
+    });
+    profileCache = null;
+    return { needsConfirmation: false };
+  }),
+  signIn: wrap(async ({ email, password }) => {
+    await signInWithEmailAndPassword(auth, email.trim(), password);
+    profileCache = null;
+  }),
+  signOut: wrap(async () => {
+    profileCache = null;
+    await fbSignOut(auth);
+  }),
+  resetPassword: wrap(async (email) => {
+    await sendPasswordResetEmail(auth, email.trim());
+  }),
+
+  // ---- profiles ----
+  listProfiles: wrap(async () => {
+    await requireUser();
+    const list = (await getDocs(collection(fs, 'profiles'))).docs.map(withId);
+    return list.sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
+  }),
+  updateProfile: wrap(async (id, patch) => {
+    await requireUser();
+    await updateDoc(doc(fs, 'profiles', id), patch);
+    profileCache = null;
+    return withId(await getDoc(doc(fs, 'profiles', id)));
+  }),
+
+  // ---- sessions ----
+  listSessions: wrap(async () => {
+    const u = await requireUser();
+    return (await visibleSessions(u)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  }),
+  getSession: wrap(async (id) => {
+    await requireUser();
+    const snap = await getDoc(doc(fs, 'sessions', id));
+    if (!snap.exists()) throw new Error('Session not found');
+    return withId(snap);
+  }),
+  createSession: wrap(async (data) => {
+    const u = await requireUser();
+    const ref = doc(collection(fs, 'sessions'));
+    const s = { status: 'active', ...data, created_by: u.id, created_at: nowIso(), updated_at: nowIso() };
+    const batch = writeBatch(fs);
+    batch.set(ref, s);
+    for (const d of initialDocuments()) {
+      batch.set(doc(collection(fs, 'documents')), {
+        session_id: ref.id, trainee_id: data.trainee_id, locked: false, ...d, created_by: u.id, created_at: nowIso(), updated_at: nowIso(),
+      });
+    }
+    await batch.commit();
+    return { id: ref.id, ...s };
+  }),
+  updateSession: wrap(async (id, patch) => {
+    await updateDoc(doc(fs, 'sessions', id), { ...patch, updated_at: nowIso() });
+    // keep trainee_id denormalized on child records so rules can check it
+    if ('trainee_id' in patch) {
+      const docs = await getDocs(query(collection(fs, 'documents'), where('session_id', '==', id)));
+      const batch = writeBatch(fs);
+      docs.forEach((d) => batch.update(d.ref, { trainee_id: patch.trainee_id }));
+      await batch.commit();
+    }
+    return withId(await getDoc(doc(fs, 'sessions', id)));
+  }),
+  deleteSession: wrap(async (id) => {
+    const batch = writeBatch(fs);
+    for (const c of ['documents', 'signatures']) {
+      const snaps = await getDocs(query(collection(fs, c), where('session_id', '==', id)));
+      snaps.forEach((d) => batch.delete(d.ref));
+    }
+    batch.delete(doc(fs, 'sessions', id));
+    await batch.commit();
+  }),
+
+  // ---- documents ----
+  listDocuments: wrap(async (sessionId) => {
+    const u = await requireUser();
+    const clauses = [where('session_id', '==', sessionId)];
+    if (!isStaff(u)) clauses.push(where('trainee_id', '==', u.id));
+    const list = (await getDocs(query(collection(fs, 'documents'), ...clauses))).docs.map(withId);
+    return list.sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+  }),
+  listAllDocuments: wrap(async () => {
+    const u = await requireUser();
+    const col = collection(fs, 'documents');
+    return (await getDocs(isStaff(u) ? col : query(col, where('trainee_id', '==', u.id)))).docs.map(withId);
+  }),
+  createDocument: wrap(async (sessionId, type, key, data) => {
+    const u = await requireUser();
+    const s = withId(await getDoc(doc(fs, 'sessions', sessionId)));
+    const d = { session_id: sessionId, trainee_id: s.trainee_id, type, key, data, locked: false, created_by: u.id, created_at: nowIso(), updated_at: nowIso() };
+    const ref = await addDoc(collection(fs, 'documents'), d);
+    return { id: ref.id, ...d };
+  }),
+  updateDocument: wrap(async (id, patch) => {
+    const u = await requireUser();
+    await updateDoc(doc(fs, 'documents', id), { ...patch, updated_at: nowIso(), updated_by: u.id });
+    return withId(await getDoc(doc(fs, 'documents', id)));
+  }),
+  deleteDocument: wrap(async (id) => {
+    const batch = writeBatch(fs);
+    const sigs = await getDocs(query(collection(fs, 'signatures'), where('document_id', '==', id)));
+    sigs.forEach((d) => batch.delete(d.ref));
+    batch.delete(doc(fs, 'documents', id));
+    await batch.commit();
+  }),
+
+  // ---- signatures ----
+  listSignatures: wrap(async (sessionId) => {
+    const u = await requireUser();
+    const clauses = [where('session_id', '==', sessionId)];
+    if (!isStaff(u)) clauses.push(where('trainee_id', '==', u.id));
+    return (await getDocs(query(collection(fs, 'signatures'), ...clauses))).docs.map(withId);
+  }),
+  listAllSignatures: wrap(async () => {
+    const u = await requireUser();
+    const col = collection(fs, 'signatures');
+    return (await getDocs(isStaff(u) ? col : query(col, where('trainee_id', '==', u.id)))).docs.map(withId);
+  }),
+  addSignature: wrap(async ({ session_id, document_id, slot, slot_role, image }) => {
+    const u = await requireUser();
+    const s = withId(await getDoc(doc(fs, 'sessions', session_id)));
+    if (slot_role === 'trainee' && s.trainee_id !== u.id) throw new Error('Only the trainee on this session can sign here.');
+    if (slot_role === 'fto' && !isStaff(u)) throw new Error('Only an FTO or administrator can sign here.');
+    if (slot_role === 'admin' && u.role !== 'admin') throw new Error('Only an administrator can sign here.');
+    // Deterministic id = one signature per slot per document.
+    const id = `${document_id}_${slot}`;
+    const existing = await getDoc(doc(fs, 'signatures', id));
+    if (existing.exists()) throw new Error('Already signed.');
+    const sig = {
+      session_id, document_id, trainee_id: s.trainee_id, slot, slot_role, image,
+      signer_id: u.id, signer_name: u.full_name, signer_rank: u.rank || '', signer_employee_id: u.employee_id || '', signer_role: u.role,
+      signed_at: nowIso(), server_time: serverTimestamp(),
+    };
+    await setDoc(doc(fs, 'signatures', id), sig);
+    return { id, ...sig };
+  }),
+  removeSignature: wrap(async (id) => {
+    const snap = await getDoc(doc(fs, 'signatures', id));
+    const sig = snap.data();
+    await deleteDoc(doc(fs, 'signatures', id));
+    if (sig) await updateDoc(doc(fs, 'documents', sig.document_id), { locked: false, updated_at: nowIso() });
+  }),
+
+  // ---- files ----
+  uploadFile: wrap(async (sessionId, file) => {
+    await requireUser();
+    return uploadToCloudinary(file, `ftep/${sessionId}`);
+  }),
+  async fileUrl(path) {
+    return path; // Cloudinary returns a full https URL
+  },
+};

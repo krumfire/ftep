@@ -1,0 +1,167 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { backend } from '../lib/backend.js';
+import { useAuth } from '../App.jsx';
+import { useSessionBundle, exportSessionJson } from '../lib/useSession.js';
+import { docTitle } from '../forms/definitions.js';
+import { sessionProgress, docStatus, download, sessionDetailCsv, today } from '../lib/util.js';
+import { SessionFields } from './NewSession.jsx';
+
+const GROUPS = [
+  { title: 'Workbook', types: ['completion', 'workbook'] },
+  { title: 'Skills / Procedure Check Lists', types: ['checklist'] },
+  { title: 'Airway Skill Check Off', types: ['airway'] },
+  { title: 'Megacode Evaluations', types: ['megacode'], add: 'megacode' },
+  { title: 'Run Evaluations', types: ['run_eval'], add: 'run_eval' },
+  { title: 'Trainee Evaluation of FTO & Essay', types: ['trainee_fto_eval', 'essay'] },
+];
+
+export default function SessionView() {
+  const { sid } = useParams();
+  const { user } = useAuth();
+  const nav = useNavigate();
+  const { loading, error, session, docs, sigs, profiles, reload } = useSessionBundle(sid);
+  const [editing, setEditing] = useState(null);
+  const [err, setErr] = useState('');
+  const staff = user.role === 'fto' || user.role === 'admin';
+
+  if (loading) return <div className="page muted">Loading…</div>;
+  if (error) return <div className="page"><div className="alert error">{error}</div></div>;
+
+  const p = sessionProgress(session, docs, sigs);
+  const name = (id) => profiles.find((x) => x.id === id)?.full_name;
+
+  const add = async (type) => {
+    setErr('');
+    try {
+      const data = type === 'run_eval'
+        ? { date: today(), evaluator_id: user.id, evaluator_name: user.full_name, scores: {} }
+        : { date: today(), fto_name: user.full_name, ratings: {} };
+      const d = await backend.createDocument(sid, type, `${type}-${Date.now()}`, data);
+      nav(`/s/${sid}/d/${d.id}`);
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+
+  const saveSession = async (e) => {
+    e.preventDefault();
+    try {
+      await backend.updateSession(sid, editing);
+      setEditing(null);
+      reload();
+    } catch (x) {
+      setErr(x.message);
+    }
+  };
+
+  const setStatus = async (status) => {
+    await backend.updateSession(sid, { status });
+    reload();
+  };
+
+  const exportJson = async () => {
+    const data = await exportSessionJson(sid);
+    download(`FTEP-${session.trainee_name.replace(/\W+/g, '_')}-${today()}.json`, JSON.stringify(data, null, 2));
+  };
+  const exportCsv = () => {
+    download(`FTEP-${session.trainee_name.replace(/\W+/g, '_')}-${today()}.csv`, sessionDetailCsv(session, docs, sigs, name), 'text/csv');
+  };
+
+  return (
+    <div className="page">
+      <div className="row between wrap">
+        <div>
+          <Link to="/" className="small">← Sessions</Link>
+          <h1>{session.trainee_name}</h1>
+          <div className="muted">
+            {session.level} · FTO: {[session.fto1_name, session.fto2_name].filter(Boolean).join(', ') || '—'} · Started {session.start_date || '—'}
+            {' '}<span className={`badge ${session.status === 'complete' ? 'ok' : ''}`}>{session.status}</span>
+          </div>
+        </div>
+        <div className="row gap wrap">
+          <Link className="btn" to={`/s/${sid}/print`}>Print book</Link>
+          <button className="btn" onClick={exportJson}>Export JSON</button>
+          <button className="btn" onClick={exportCsv}>Export CSV</button>
+          {staff && <button className="btn" onClick={() => setEditing({ ...session })}>Edit details</button>}
+        </div>
+      </div>
+      {err && <div className="alert error">{err}</div>}
+
+      {editing && (
+        <form className="card mt" onSubmit={saveSession}>
+          <h3>Edit session</h3>
+          <SessionFields f={editing} setF={setEditing} profiles={profiles} />
+          <div className="row gap">
+            <button className="btn primary">Save</button>
+            <button type="button" className="btn ghost" onClick={() => setEditing(null)}>Cancel</button>
+          </div>
+        </form>
+      )}
+
+      <div className="stats mt">
+        <div className="stat"><b>{p.percent}%</b><span>overall</span></div>
+        <div className="stat"><b>{p.workbook}</b><span>objectives initialed</span></div>
+        <div className="stat"><b>{p.tasks}</b><span>check list tasks passed</span></div>
+        <div className="stat"><b>{p.checklistsSigned}</b><span>check lists signed</span></div>
+        <div className="stat"><b>{p.airway}</b><span>successful airways</span></div>
+        <div className="stat"><b>{p.runEvalsSigned}/{p.runEvals}</b><span>run evals signed</span></div>
+        <div className="stat"><b>{p.megacodesPassed}/{p.megacodes}</b><span>megacodes passed</span></div>
+        <div className="stat"><b>{p.essay}</b><span>essay</span></div>
+      </div>
+
+      {GROUPS.map((g) => {
+        const list = docs.filter((d) => g.types.includes(d.type)).sort((a, b) => g.types.indexOf(a.type) - g.types.indexOf(b.type));
+        return (
+          <section key={g.title} className="mt">
+            <div className="row between">
+              <h2>{g.title}</h2>
+              {g.add && staff && <button className="btn small primary" onClick={() => add(g.add)}>+ New</button>}
+            </div>
+            {list.length === 0 && <p className="muted small">None yet.</p>}
+            <ul className="doc-list">
+              {list.map((d) => {
+                const st = docStatus(d, sigs);
+                return (
+                  <li key={d.id}>
+                    <Link to={`/s/${sid}/d/${d.id}`}>
+                      <span>{docTitle(d)}</span>
+                      <span className="row gap">
+                        {d.locked && <span className="badge">locked</span>}
+                        <span className={`badge ${st.cls}`}>{st.label}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+
+      {staff && (
+        <section className="mt card">
+          <h3>Session status</h3>
+          <div className="row gap wrap">
+            {['active', 'submitted', 'complete'].map((s) => (
+              <button key={s} className={`btn small ${session.status === s ? 'primary' : ''}`} onClick={() => setStatus(s)}>{s}</button>
+            ))}
+            {user.role === 'admin' && (
+              <button
+                className="btn small danger"
+                onClick={async () => {
+                  if (window.confirm(`Permanently delete ${session.trainee_name}'s FTEP session and all its forms and signatures?`)) {
+                    await backend.deleteSession(sid);
+                    nav('/');
+                  }
+                }}
+              >
+                Delete session
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

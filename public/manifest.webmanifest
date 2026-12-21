@@ -1,0 +1,9 @@
+{
+  "name": "Krum Fire Department Paramedic FTEP",
+  "short_name": "KFD FTEP",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f5f9",
+  "theme_color": "#24215c",
+  "icons": [{ "src": "kfd-patch-full.png", "sizes": "512x512", "type": "image/png" }]
+}

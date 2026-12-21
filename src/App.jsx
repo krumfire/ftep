@@ -1,0 +1,93 @@
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { HashRouter, Routes, Route, Navigate, Link, NavLink, useNavigate } from 'react-router-dom';
+import { backend } from './lib/backend.js';
+import { Login, Register } from './pages/Auth.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import NewSession from './pages/NewSession.jsx';
+import SessionView from './pages/SessionView.jsx';
+import DocumentPage from './pages/DocumentPage.jsx';
+import PrintSession from './pages/PrintSession.jsx';
+import Admin from './pages/Admin.jsx';
+import Users from './pages/Users.jsx';
+import Profile from './pages/Profile.jsx';
+
+const AuthCtx = createContext(null);
+export const useAuth = () => useContext(AuthCtx);
+
+function Header() {
+  const { user, signOut } = useAuth();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="topbar no-print">
+      <Link to="/" className="brand" onClick={() => setOpen(false)}>
+        <img src={`${import.meta.env.BASE_URL}kfd-patch.png`} alt="KFD patch" />
+        <span>
+          <b>Krum Fire Department</b>
+          <small>Paramedic FTEP</small>
+        </span>
+      </Link>
+      {user && (
+        <>
+          <button className="menu-btn" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
+          <nav className={open ? 'open' : ''} onClick={() => setOpen(false)}>
+            <NavLink to="/" end>Sessions</NavLink>
+            {user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
+            {user.role === 'admin' && <NavLink to="/users">Users</NavLink>}
+            <NavLink to="/profile">{user.full_name?.split(' ')[0] || 'Profile'}</NavLink>
+            <button className="btn ghost small" onClick={async () => { await signOut(); nav('/login'); }}>Sign out</button>
+          </nav>
+        </>
+      )}
+    </header>
+  );
+}
+
+function Protected({ children, role }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  if (role === 'admin' && user.role !== 'admin') return <Navigate to="/" replace />;
+  if (role === 'staff' && !['fto', 'admin'].includes(user.role)) return <Navigate to="/" replace />;
+  return children;
+}
+
+export default function App() {
+  const [user, setUser] = useState(undefined);
+  const refresh = useCallback(async () => setUser(await backend.getUser()), []);
+  useEffect(() => {
+    refresh();
+    return backend.onAuthChange(refresh);
+  }, [refresh]);
+
+  if (user === undefined) return <div className="loading">Loading…</div>;
+
+  const ctx = { user, refresh, signOut: backend.signOut };
+  return (
+    <AuthCtx.Provider value={ctx}>
+      <HashRouter>
+        <Header />
+        {backend.mode === 'demo' && (
+          <div className="demo-banner no-print">
+            Demo mode: data is saved only in this browser and is not secure. Configure Firebase to go live (see README).
+          </div>
+        )}
+        <main>
+          <Routes>
+            <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
+            <Route path="/register" element={user ? <Navigate to="/" /> : <Register />} />
+            <Route path="/" element={<Protected><Dashboard /></Protected>} />
+            <Route path="/new" element={<Protected role="staff"><NewSession /></Protected>} />
+            <Route path="/s/:sid" element={<Protected><SessionView /></Protected>} />
+            <Route path="/s/:sid/d/:did" element={<Protected><DocumentPage /></Protected>} />
+            <Route path="/s/:sid/print" element={<Protected><PrintSession /></Protected>} />
+            <Route path="/s/:sid/print/:did" element={<Protected><PrintSession /></Protected>} />
+            <Route path="/admin" element={<Protected role="admin"><Admin /></Protected>} />
+            <Route path="/users" element={<Protected role="admin"><Users /></Protected>} />
+            <Route path="/profile" element={<Protected><Profile /></Protected>} />
+            <Route path="*" element={<Navigate to="/" />} />
+          </Routes>
+        </main>
+      </HashRouter>
+    </AuthCtx.Provider>
+  );
+}

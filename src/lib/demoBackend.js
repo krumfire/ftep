@@ -1,0 +1,260 @@
+// Demo backend: stores everything in this browser's localStorage.
+// For trying the app only. Data never leaves the device and is NOT secure.
+import { initialDocuments } from '../forms/definitions.js';
+
+const KEY = 'kfd-ftep-demo-v1';
+const AUTH_KEY = 'kfd-ftep-demo-auth';
+const listeners = new Set();
+
+function load() {
+  try {
+    return JSON.parse(localStorage.getItem(KEY)) || null;
+  } catch {
+    return null;
+  }
+}
+function db() {
+  return load() || { users: [], profiles: [], sessions: [], documents: [], signatures: [], files: {} };
+}
+function save(d) {
+  localStorage.setItem(KEY, JSON.stringify(d));
+}
+const uid = () => crypto.randomUUID();
+const now = () => new Date().toISOString();
+
+async function hash(password, salt) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${password}`));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function currentId() {
+  return localStorage.getItem(AUTH_KEY);
+}
+function me(d = db()) {
+  const id = currentId();
+  return d.profiles.find((p) => p.id === id) || null;
+}
+function requireUser(d) {
+  const u = me(d);
+  if (!u) throw new Error('Not signed in');
+  return u;
+}
+const isStaff = (u) => u && (u.role === 'fto' || u.role === 'admin');
+function canSeeSession(u, s) {
+  return isStaff(u) || s.trainee_id === u.id;
+}
+function emit() {
+  listeners.forEach((fn) => fn());
+}
+
+export const demoBackend = {
+  mode: 'demo',
+
+  // ---- auth ----
+  async getUser() {
+    return me();
+  },
+  onAuthChange(fn) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  },
+  async signUp({ email, password, full_name, rank, employee_id }) {
+    const d = db();
+    email = email.trim().toLowerCase();
+    if (d.users.some((u) => u.email === email)) throw new Error('An account with that email already exists.');
+    const salt = uid();
+    const id = uid();
+    d.users.push({ id, email, salt, hash: await hash(password, salt) });
+    // In demo mode the first account becomes the administrator.
+    const role = d.profiles.length === 0 ? 'admin' : 'trainee';
+    d.profiles.push({ id, email, full_name, rank: rank || '', employee_id: employee_id || '', role, created_at: now() });
+    save(d);
+    localStorage.setItem(AUTH_KEY, id);
+    emit();
+    return { needsConfirmation: false };
+  },
+  async signIn({ email, password }) {
+    const d = db();
+    const u = d.users.find((x) => x.email === email.trim().toLowerCase());
+    if (!u || (await hash(password, u.salt)) !== u.hash) throw new Error('Invalid email or password.');
+    localStorage.setItem(AUTH_KEY, u.id);
+    emit();
+  },
+  async signOut() {
+    localStorage.removeItem(AUTH_KEY);
+    emit();
+  },
+  async resetPassword() {
+    throw new Error('Password reset is not available in demo mode.');
+  },
+
+  // ---- profiles ----
+  async listProfiles() {
+    const d = db();
+    requireUser(d);
+    return [...d.profiles].sort((a, b) => a.full_name.localeCompare(b.full_name));
+  },
+  async updateProfile(id, patch) {
+    const d = db();
+    const u = requireUser(d);
+    if (u.id !== id && u.role !== 'admin') throw new Error('Not allowed');
+    if ('role' in patch && u.role !== 'admin') throw new Error('Only administrators can change roles');
+    const p = d.profiles.find((x) => x.id === id);
+    Object.assign(p, patch);
+    save(d);
+    if (id === u.id) emit();
+    return p;
+  },
+
+  // ---- sessions ----
+  async listSessions() {
+    const d = db();
+    const u = requireUser(d);
+    return d.sessions.filter((s) => canSeeSession(u, s)).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async getSession(id) {
+    const d = db();
+    const u = requireUser(d);
+    const s = d.sessions.find((x) => x.id === id);
+    if (!s || !canSeeSession(u, s)) throw new Error('Session not found');
+    return s;
+  },
+  async createSession(data) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) throw new Error('Only FTOs and administrators can start an FTEP session');
+    const s = { id: uid(), status: 'active', ...data, created_by: u.id, created_at: now(), updated_at: now() };
+    d.sessions.push(s);
+    for (const doc of initialDocuments()) {
+      d.documents.push({ id: uid(), session_id: s.id, locked: false, ...doc, created_by: u.id, created_at: now(), updated_at: now() });
+    }
+    save(d);
+    return s;
+  },
+  async updateSession(id, patch) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) throw new Error('Not allowed');
+    const s = d.sessions.find((x) => x.id === id);
+    Object.assign(s, patch, { updated_at: now() });
+    save(d);
+    return s;
+  },
+  async deleteSession(id) {
+    const d = db();
+    const u = requireUser(d);
+    if (u.role !== 'admin') throw new Error('Only administrators can delete sessions');
+    const docIds = d.documents.filter((x) => x.session_id === id).map((x) => x.id);
+    d.sessions = d.sessions.filter((x) => x.id !== id);
+    d.documents = d.documents.filter((x) => x.session_id !== id);
+    d.signatures = d.signatures.filter((x) => !docIds.includes(x.document_id));
+    save(d);
+  },
+
+  // ---- documents ----
+  async listDocuments(sessionId) {
+    const d = db();
+    const u = requireUser(d);
+    const s = d.sessions.find((x) => x.id === sessionId);
+    if (!s || !canSeeSession(u, s)) return [];
+    return d.documents.filter((x) => x.session_id === sessionId).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  },
+  async listAllDocuments() {
+    const d = db();
+    const u = requireUser(d);
+    const visible = new Set(d.sessions.filter((s) => canSeeSession(u, s)).map((s) => s.id));
+    return d.documents.filter((x) => visible.has(x.session_id));
+  },
+  async createDocument(sessionId, type, key, data) {
+    const d = db();
+    const u = requireUser(d);
+    const s = d.sessions.find((x) => x.id === sessionId);
+    if (!s || !canSeeSession(u, s)) throw new Error('Not allowed');
+    const doc = { id: uid(), session_id: sessionId, type, key, data, locked: false, created_by: u.id, created_at: now(), updated_at: now() };
+    d.documents.push(doc);
+    save(d);
+    return doc;
+  },
+  async updateDocument(id, patch) {
+    const d = db();
+    const u = requireUser(d);
+    const doc = d.documents.find((x) => x.id === id);
+    const s = d.sessions.find((x) => x.id === doc.session_id);
+    if (!canSeeSession(u, s)) throw new Error('Not allowed');
+    if (doc.locked && u.role !== 'admin' && !(Object.keys(patch).length === 1 && patch.locked === true)) {
+      throw new Error('This form is signed and locked. An administrator must unlock it.');
+    }
+    if ('locked' in patch && patch.locked === false && u.role !== 'admin') throw new Error('Only administrators can unlock forms');
+    Object.assign(doc, patch, { updated_at: now(), updated_by: u.id });
+    save(d);
+    return doc;
+  },
+  async deleteDocument(id) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) throw new Error('Not allowed');
+    d.documents = d.documents.filter((x) => x.id !== id);
+    d.signatures = d.signatures.filter((x) => x.document_id !== id);
+    save(d);
+  },
+
+  // ---- signatures ----
+  async listSignatures(sessionId) {
+    const d = db();
+    requireUser(d);
+    return d.signatures.filter((x) => x.session_id === sessionId);
+  },
+  async listAllSignatures() {
+    const d = db();
+    const u = requireUser(d);
+    const visible = new Set(d.sessions.filter((s) => canSeeSession(u, s)).map((s) => s.id));
+    return d.signatures.filter((x) => visible.has(x.session_id));
+  },
+  async addSignature({ session_id, document_id, slot, slot_role, image }) {
+    const d = db();
+    const u = requireUser(d);
+    const s = d.sessions.find((x) => x.id === session_id);
+    if (slot_role === 'trainee' && s.trainee_id !== u.id) throw new Error('Only the trainee on this session can sign here.');
+    if (slot_role === 'fto' && !isStaff(u)) throw new Error('Only an FTO or administrator can sign here.');
+    if (slot_role === 'admin' && u.role !== 'admin') throw new Error('Only an administrator can sign here.');
+    if (d.signatures.some((g) => g.document_id === document_id && g.slot === slot)) throw new Error('Already signed.');
+    const sig = {
+      id: uid(), session_id, document_id, slot, slot_role, image,
+      signer_id: u.id, signer_name: u.full_name, signer_rank: u.rank, signer_employee_id: u.employee_id, signer_role: u.role,
+      signed_at: now(),
+    };
+    d.signatures.push(sig);
+    save(d);
+    return sig;
+  },
+  async removeSignature(id) {
+    const d = db();
+    const u = requireUser(d);
+    const sig = d.signatures.find((x) => x.id === id);
+    if (u.role !== 'admin') throw new Error('Only administrators can remove signatures');
+    d.signatures = d.signatures.filter((x) => x.id !== id);
+    const doc = d.documents.find((x) => x.id === sig.document_id);
+    if (doc) doc.locked = false;
+    save(d);
+  },
+
+  // ---- files ----
+  async uploadFile(sessionId, file) {
+    const d = db();
+    requireUser(d);
+    if (file.size > 3 * 1024 * 1024) throw new Error('Demo mode only stores files up to 3 MB.');
+    const dataUrl = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+    const path = `${sessionId}/${uid()}-${file.name}`;
+    d.files[path] = dataUrl;
+    save(d);
+    return { path, name: file.name, size: file.size, type: file.type };
+  },
+  async fileUrl(path) {
+    return db().files[path] || null;
+  },
+};

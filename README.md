@@ -1,0 +1,119 @@
+# KFD Paramedic FTEP
+
+Web app for the Krum Fire Department Paramedic Field Training & Evaluation Program. It replaces the paper Paramedic FTO Workbook with forms that FTOs and trainees fill out and sign on a phone, tablet or computer.
+
+**What it includes** (all transcribed from the department's forms):
+
+- Workbook cover and Documentation of Completion (FTO, EMS Administrator and Assistant Fire Chief sign-off, plus the Training Division block)
+- Field Training Objectives: 46 objectives across 8 modules, each with a date and the FTO's initials
+- All 14 Skills/Procedure Check Lists (Pass/Fail, date, FTO initials and ID #, trainee and FTO signatures; the Release check list adds the EMS Administrator and Medical Director)
+- Paramedic Airway Skill Check Off: an attempt log that counts toward 20 successful airways (15 with the 1st FTO, 5 with the 2nd)
+- Paramedic Megacode Evaluations, as many as needed (1-5 ratings, narratives, Pass/Fail result)
+- Run Evaluation Forms, as many as needed (0-3 scoring rubric, total score, trainee self-evaluation, trainee, preceptor and EMS Administrator signatures)
+- Trainee Evaluation of Field Training Officer
+- FTO Essay: the trainee uploads the essay and the EMS Captain scores it against the criteria
+
+**Accounts and roles.** People register with an email and password. New accounts start as **Trainee**. An **Administrator** promotes people to **Field Training Officer** or **Administrator** on the Users page.
+
+| Role | Can do |
+|---|---|
+| Trainee | See their own FTEP book, write run-eval self-evaluations, fill out the FTO evaluation, upload the essay, sign the trainee lines |
+| FTO | Start FTEP sessions, fill out every form, initial line items, sign the FTO/preceptor lines |
+| Administrator | Everything an FTO can do, plus the admin panel, user roles, admin signature lines (EMS Administrator, EMS Captain, Assistant Chief, Medical Director), unlocking signed forms and deleting sessions |
+
+**Signatures.** Each person signs with a finger, stylus or mouse while logged in to their own account. The app saves the signature image along with the signer's name, rank, ID # and the time. Once every required signature on a form is in, the form locks. Only an administrator can unlock it, either directly or by removing a signature.
+
+**Admin panel.** Lists every FTEP session with its progress. You can search and filter, print, export a summary CSV, or export a full JSON backup (signatures included). From any session you can also print the whole book (use "Save as PDF" in the print dialog to get a PDF) or export that session as CSV/JSON.
+
+**Demo mode.** If Firebase isn't configured, the app runs in demo mode and keeps everything in the browser's local storage, so you can try it right away. The first account registered in demo mode becomes the administrator. Demo data is **not secure** and stays on that one device.
+
+---
+
+## Setup
+
+### 1. Firebase (authentication + database)
+
+1. Go to https://console.firebase.google.com and create a project (for example `krum-fire-ftep`). Google Analytics is optional.
+2. **Authentication** > Get started > **Email/Password** > Enable.
+3. **Firestore Database** > Create database > choose a location (us-central or another US region) > start in **production mode**.
+4. Firestore > **Rules**: paste in the contents of [`firestore.rules`](firestore.rules) and click **Publish**. (Or run `npx firebase-tools deploy --only firestore:rules`.)
+5. Project settings (gear icon) > General > Your apps > **Web app** (`</>`). Register it and copy the `apiKey`, `authDomain`, `projectId` and `appId` values.
+6. Authentication > Settings > **Authorized domains**: add `krumfire.github.io` (plus your custom domain, if you use one).
+
+### 2. Cloudinary (essay file storage)
+
+1. Sign in at https://console.cloudinary.com. Your **Cloud name** is on the dashboard.
+2. Settings > **Upload** > Upload presets > **Add upload preset**:
+   - Signing mode: **Unsigned**
+   - Folder: `ftep` (optional)
+   - Allowed formats: `pdf,doc,docx` (recommended)
+   - Save it and copy the preset name.
+
+> Unsigned uploads mean anyone who knows the preset name can upload to it, and uploaded files are reachable by their (hard-to-guess) URL. That's normally fine for training essays. If you want stricter control, use a Cloudinary "authenticated" delivery type with a small signing function (for example a Firebase Cloud Function).
+
+### 3. GitHub repository and Pages
+
+1. Upload every file in this folder to the `krumfire/ftep` repository on the `main` branch. Skip `node_modules/` and `dist/` if they are present.
+2. Repo **Settings > Pages**: under Source, choose **GitHub Actions**.
+3. Repo **Settings > Secrets and variables > Actions > Variables** tab: add these **repository variables**:
+
+   | Name | Value |
+   |---|---|
+   | `VITE_FIREBASE_API_KEY` | from Firebase step 5 |
+   | `VITE_FIREBASE_AUTH_DOMAIN` | e.g. `krum-fire-ftep.firebaseapp.com` |
+   | `VITE_FIREBASE_PROJECT_ID` | e.g. `krum-fire-ftep` |
+   | `VITE_FIREBASE_APP_ID` | from Firebase step 5 |
+   | `VITE_CLOUDINARY_CLOUD_NAME` | your Cloudinary cloud name |
+   | `VITE_CLOUDINARY_UPLOAD_PRESET` | the unsigned preset name |
+
+   These values are designed to be public in a web app. Security comes from the Firestore rules, not from hiding them.
+4. **Actions** tab > "Deploy to GitHub Pages" > **Run workflow**. Every later push to `main` redeploys automatically. The site will be at `https://krumfire.github.io/ftep/`.
+
+> GitHub Pages on a **private** repository requires a paid GitHub plan (Pro, Team or Enterprise). On a free plan, the repository must be public. The code contains no secrets, and all data lives in Firebase.
+
+### 4. Create the first administrator
+
+1. Open the site and register your account.
+2. In the Firebase console go to Firestore > `profiles` > the document with your email, change `role` from `trainee` to `admin`, and save.
+3. Sign out and back in. You'll now see **Admin** and **Users** in the menu, and you can promote FTOs and other administrators from the app.
+
+### Using it
+
+1. Each trainee registers an account.
+2. An FTO or admin clicks **New FTEP session**, picks the trainee and the 1st/2nd FTO, and creates it. The full workbook is generated automatically.
+3. FTOs open each form, record results (the **Initial** / **Pass** buttons stamp their initials and ID #), click **Save**, and sign.
+4. Trainees log in on their own device to sign their lines, write self-evaluations, complete the FTO evaluation and upload their essay.
+5. Admins review everything in the **Admin** panel and print or export it.
+
+The app can be installed on a phone's home screen (Share > Add to Home Screen on iPhone, or the browser menu > Install app on Android).
+
+---
+
+## Local development
+
+```bash
+npm install
+cp .env.example .env.local   # optional: fill in Firebase/Cloudinary, or leave blank for demo mode
+npm run dev                  # http://localhost:5173
+npm run build                # production build in dist/
+```
+
+## Project layout
+
+```
+src/forms/definitions.js  all form content (objectives, check lists, rubrics) - edit here to change a form
+src/forms/Editors.jsx     form screens
+src/components/           signature pad and signature block
+src/pages/                login/register, sessions, admin, users, print view
+src/lib/firebaseBackend.js  Firebase Auth + Firestore
+src/lib/cloudinary.js     essay uploads
+src/lib/demoBackend.js    browser-only demo mode
+firestore.rules           database security rules (publish these in Firebase)
+.github/workflows/deploy.yml  builds and deploys to GitHub Pages
+```
+
+## Known limitations (v1)
+
+- Line-item initials (check list rows, objectives, airway rows) are stamped with the logged-in FTO's identity in the app. The database rules enforce full signatures, but they don't verify each individual row stamp.
+- Signing happens on each person's own account, so a trainee signs from their own login rather than on the FTO's device.
+- There is no offline mode. Saving requires an internet connection.
