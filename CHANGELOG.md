@@ -4,6 +4,11 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.9.1 (2026-12-21) - Fixes
+
+- Fixed the home screen icon when saving the app to a phone or Mac: it now uses the KFD patch (without the “For Them” script) on a square navy background, sized correctly instead of stretched
+- Sharper KFD patch logo throughout the app
+
 ## 1.9.0 (2026-12-21)
 
 - Password links are now sent from krumfiredepartment@gmail.com (so they show in its Sent folder): new users get a “Set your password” button in their welcome email, and Resend account email and Forgot password use it too
