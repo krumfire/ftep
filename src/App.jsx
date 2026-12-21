@@ -11,6 +11,7 @@ import Admin from './pages/Admin.jsx';
 import Users from './pages/Users.jsx';
 import Profile from './pages/Profile.jsx';
 import Audit from './pages/Audit.jsx';
+import AdminLayout from './pages/AdminLayout.jsx';
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
@@ -34,8 +35,6 @@ function Header() {
           <nav className={open ? 'open' : ''} onClick={() => setOpen(false)}>
             <NavLink to="/" end>Sessions</NavLink>
             {user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
-            {user.role === 'admin' && <NavLink to="/users">Users</NavLink>}
-            {user.role === 'admin' && <NavLink to="/audit">Audit log</NavLink>}
             <NavLink to="/profile">{user.full_name?.split(' ')[0] || 'Profile'}</NavLink>
             <button className="btn ghost small" onClick={async () => { await signOut(); nav('/login'); }}>Sign out</button>
           </nav>
@@ -83,9 +82,14 @@ export default function App() {
             <Route path="/s/:sid/d/:did" element={<Protected><DocumentPage /></Protected>} />
             <Route path="/s/:sid/print" element={<Protected><PrintSession /></Protected>} />
             <Route path="/s/:sid/print/:did" element={<Protected><PrintSession /></Protected>} />
-            <Route path="/admin" element={<Protected role="admin"><Admin /></Protected>} />
-            <Route path="/users" element={<Protected role="admin"><Users /></Protected>} />
-            <Route path="/audit" element={<Protected role="admin"><Audit /></Protected>} />
+            <Route path="/admin" element={<Protected role="admin"><AdminLayout /></Protected>}>
+              <Route index element={<Navigate to="sessions" replace />} />
+              <Route path="sessions" element={<Admin />} />
+              <Route path="users" element={<Users />} />
+              <Route path="audit" element={<Audit />} />
+            </Route>
+            <Route path="/users" element={<Navigate to="/admin/users" replace />} />
+            <Route path="/audit" element={<Navigate to="/admin/audit" replace />} />
             <Route path="/profile" element={<Protected><Profile /></Protected>} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>

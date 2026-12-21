@@ -54,10 +54,7 @@ export default function Audit() {
   return (
     <div className="page">
       <div className="row between wrap page-head">
-        <div>
-          <Link to="/admin" className="small no-print">← Admin</Link>
-          <h1>Audit log</h1>
-        </div>
+        <h1>Audit log</h1>
         <div className="row gap wrap no-print">
           <button className="btn" onClick={exportCsv} disabled={!shown.length}>Export CSV</button>
           <button className="btn" onClick={() => window.print()} disabled={!shown.length}>Print</button>

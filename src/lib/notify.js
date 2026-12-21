@@ -137,7 +137,7 @@ export function firstLoginMessages(profile, admins, { selfRegistered }) {
       userId: profile.employee_id || '—',
       userRole: ROLE_NAMES[profile.role] || profile.role,
       howCreated: selfRegistered ? 'Registered themselves' : 'Created by an administrator',
-      usersUrl: appUrl('/users'),
+      usersUrl: appUrl('/admin/users'),
     },
   }];
 }

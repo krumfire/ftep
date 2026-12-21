@@ -68,12 +68,11 @@ export default function Admin() {
   return (
     <div className="page">
       <div className="row between wrap page-head">
-        <h1>Admin: all FTEP sessions</h1>
+        <h1>All FTEP sessions</h1>
         <div className="row gap wrap">
           <button className="btn" onClick={exportCsv} disabled={!all}>Export summary CSV</button>
           <button className="btn" onClick={exportBackup} disabled={!all}>Export full backup (JSON)</button>
           <button className="btn" onClick={() => window.print()} disabled={!all}>Print list</button>
-          <Link className="btn" to="/audit">Audit log</Link>
         </div>
       </div>
       {err && <div className="alert error">{err}</div>}
