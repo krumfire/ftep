@@ -63,9 +63,11 @@ export default function SessionView() {
   const exportJson = async () => {
     const data = await exportSessionJson(sid);
     download(`FTEP-${session.trainee_name.replace(/\W+/g, '_')}-${today()}.json`, JSON.stringify(data, null, 2));
+    backend.logAction({ action: 'export.session_json', category: 'Exports', session_id: sid, summary: 'Exported session (JSON)' });
   };
   const exportCsv = () => {
     download(`FTEP-${session.trainee_name.replace(/\W+/g, '_')}-${today()}.csv`, sessionDetailCsv(session, docs, sigs, name), 'text/csv');
+    backend.logAction({ action: 'export.session_csv', category: 'Exports', session_id: sid, summary: 'Exported session (CSV)' });
   };
 
   return (

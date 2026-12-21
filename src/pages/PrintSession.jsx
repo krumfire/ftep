@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import { backend } from '../lib/backend.js';
 import { useAuth } from '../App.jsx';
 import { useSessionBundle } from '../lib/useSession.js';
 import { docTitle } from '../forms/definitions.js';
@@ -24,7 +25,15 @@ export default function PrintSession() {
       <div className="row between no-print print-toolbar">
         <Link to={did ? `/s/${sid}/d/${did}` : `/s/${sid}`}>← Back</Link>
         <span className="muted small">Tip: choose “Save as PDF” in the print dialog to export a PDF.</span>
-        <button className="btn primary" onClick={() => window.print()}>Print</button>
+        <button
+          className="btn primary"
+          onClick={() => {
+            backend.logAction({ action: 'print', category: 'Exports', session_id: sid, summary: did ? `Printed ${list[0] ? docTitle(list[0]) : 'a form'}` : 'Printed the full FTEP book' });
+            window.print();
+          }}
+        >
+          Print
+        </button>
       </div>
       {list.map((doc) => {
         const Editor = EDITORS[doc.type];

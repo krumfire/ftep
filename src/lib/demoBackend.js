@@ -33,7 +33,7 @@ function currentId() {
 }
 function me(d = db()) {
   const id = currentId();
-  return d.profiles.find((p) => p.id === id) || null;
+  return d.profiles.find((p) => p.id === id && !p.disabled) || null;
 }
 function requireUser(d) {
   const u = me(d);
@@ -79,7 +79,7 @@ export const demoBackend = {
     const role = d.profiles.length === 0 ? 'admin' : 'trainee';
     const profile = { id, email, full_name, rank: rank || '', employee_id: employee_id || '', role, created_at: now(), first_login_at: now() };
     d.profiles.push(profile);
-    queueMail(d, [...welcomeMessages(profile, { selfRegistered: true }), ...firstLoginMessages(profile, d.profiles.filter((p) => p.role === 'admin'), { selfRegistered: true })]);
+    queueMail(d, [...welcomeMessages(profile, { selfRegistered: true }), ...firstLoginMessages(profile, d.profiles.filter((p) => p.role === 'admin' && !p.disabled), { selfRegistered: true })]);
     save(d);
     localStorage.setItem(AUTH_KEY, id);
     emit();
@@ -105,9 +105,10 @@ export const demoBackend = {
     const u = d.users.find((x) => x.email === email.trim().toLowerCase());
     if (!u || (await hash(password, u.salt)) !== u.hash) throw new Error('Invalid email or password.');
     const p = d.profiles.find((x) => x.id === u.id);
+    if (p?.disabled) throw new Error('This account has been deleted. Contact an administrator.');
     if (p && p.first_login_at === null) {
       p.first_login_at = now();
-      queueMail(d, firstLoginMessages(p, d.profiles.filter((x) => x.role === 'admin'), { selfRegistered: false }));
+      queueMail(d, firstLoginMessages(p, d.profiles.filter((x) => x.role === 'admin' && !x.disabled), { selfRegistered: false }));
       save(d);
     }
     localStorage.setItem(AUTH_KEY, u.id);
@@ -119,6 +120,40 @@ export const demoBackend = {
   },
   async resetPassword() {
     throw new Error('Password reset is not available in demo mode.');
+  },
+
+  async deleteUser(id) {
+    const d = db();
+    const u = requireUser(d);
+    if (u.role !== 'admin') throw new Error('Only administrators can delete users.');
+    if (id === u.id) throw new Error('You cannot delete your own account.');
+    Object.assign(d.profiles.find((p) => p.id === id), { disabled: true, deleted_at: now(), deleted_by: u.id });
+    save(d);
+  },
+  async restoreUser(id) {
+    const d = db();
+    const u = requireUser(d);
+    if (u.role !== 'admin') throw new Error('Not allowed');
+    Object.assign(d.profiles.find((p) => p.id === id), { disabled: false, deleted_at: null, deleted_by: null });
+    save(d);
+  },
+
+  // ---- audit trail ----
+  async writeAudit(entry) {
+    const d = db();
+    const u = me(d);
+    if (!u) return;
+    d.audit = d.audit || [];
+    d.audit.unshift({ id: uid(), ...entry, actor_id: u.id, at: now() });
+    save(d);
+  },
+  async listAudit({ limit = 500, afterAt } = {}) {
+    const d = db();
+    const u = requireUser(d);
+    if (u.role !== 'admin') throw new Error('Not allowed');
+    const all = d.audit || [];
+    const start = afterAt ? all.findIndex((a) => a.at < afterAt) : 0;
+    return start < 0 ? [] : all.slice(start, start + limit);
   },
 
   // ---- profiles ----
@@ -200,6 +235,11 @@ export const demoBackend = {
     const u = requireUser(d);
     const visible = new Set(d.sessions.filter((s) => canSeeSession(u, s)).map((s) => s.id));
     return d.documents.filter((x) => visible.has(x.session_id));
+  },
+  async getDocument(id) {
+    const d = db();
+    requireUser(d);
+    return d.documents.find((x) => x.id === id) || null;
   },
   async createDocument(sessionId, type, key, data) {
     const d = db();

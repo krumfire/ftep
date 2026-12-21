@@ -10,6 +10,7 @@ import PrintSession from './pages/PrintSession.jsx';
 import Admin from './pages/Admin.jsx';
 import Users from './pages/Users.jsx';
 import Profile from './pages/Profile.jsx';
+import Audit from './pages/Audit.jsx';
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
@@ -34,6 +35,7 @@ function Header() {
             <NavLink to="/" end>Sessions</NavLink>
             {user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
             {user.role === 'admin' && <NavLink to="/users">Users</NavLink>}
+            {user.role === 'admin' && <NavLink to="/audit">Audit log</NavLink>}
             <NavLink to="/profile">{user.full_name?.split(' ')[0] || 'Profile'}</NavLink>
             <button className="btn ghost small" onClick={async () => { await signOut(); nav('/login'); }}>Sign out</button>
           </nav>
@@ -83,6 +85,7 @@ export default function App() {
             <Route path="/s/:sid/print/:did" element={<Protected><PrintSession /></Protected>} />
             <Route path="/admin" element={<Protected role="admin"><Admin /></Protected>} />
             <Route path="/users" element={<Protected role="admin"><Users /></Protected>} />
+            <Route path="/audit" element={<Protected role="admin"><Audit /></Protected>} />
             <Route path="/profile" element={<Protected><Profile /></Protected>} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>

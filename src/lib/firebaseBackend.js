@@ -8,7 +8,7 @@ import {
 } from 'firebase/auth';
 import {
   initializeFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
-  query, where, writeBatch, serverTimestamp,
+  query, where, writeBatch, serverTimestamp, orderBy, limit as qLimit, startAfter,
 } from 'firebase/firestore';
 import { initialDocuments } from '../forms/definitions.js';
 import { uploadToCloudinary } from './cloudinary.js';
@@ -44,6 +44,11 @@ async function me() {
   await ready;
   if (!auth.currentUser) return null;
   if (!profileCache || profileCache.id !== auth.currentUser.uid) profileCache = await loadProfile(auth.currentUser);
+  if (profileCache?.disabled) {
+    profileCache = null;
+    await fbSignOut(auth);
+    return null;
+  }
   return profileCache;
 }
 async function requireUser() {
@@ -56,7 +61,7 @@ const isStaff = (u) => u && (u.role === 'fto' || u.role === 'admin');
 // ---- email (Google Apps Script, see notify.js) ----
 const sendMail = (messages) => sendEmails(messages, () => auth.currentUser.getIdToken());
 async function listAdmins() {
-  return (await getDocs(query(collection(fs, 'profiles'), where('role', '==', 'admin')))).docs.map(withId);
+  return (await getDocs(query(collection(fs, 'profiles'), where('role', '==', 'admin')))).docs.map(withId).filter((p) => !p.disabled);
 }
 
 function friendly(err) {
@@ -114,6 +119,10 @@ export const firebaseBackend = {
     profileCache = null;
     // Accounts created by an administrator carry first_login_at: null until they first sign in.
     const p = await loadProfile(cred.user);
+    if (p?.disabled) {
+      await fbSignOut(auth);
+      throw new Error('This account has been deleted. Contact an administrator.');
+    }
     if (p && p.first_login_at === null) {
       await updateDoc(doc(fs, 'profiles', p.id), { first_login_at: nowIso() });
       const admins = await listAdmins().catch(() => []);
@@ -149,6 +158,35 @@ export const firebaseBackend = {
     } finally {
       await deleteApp(tmp);
     }
+  }),
+
+  // "Deleting" a user disables their profile: they can no longer sign in or see anything,
+  // and they're hidden from the app. Their past signatures and records stay intact.
+  // (The login itself can be removed in the Firebase console > Authentication.)
+  deleteUser: wrap(async (id) => {
+    const u = await requireUser();
+    if (u.role !== 'admin') throw new Error('Only administrators can delete users.');
+    if (id === u.id) throw new Error('You cannot delete your own account.');
+    await updateDoc(doc(fs, 'profiles', id), { disabled: true, deleted_at: nowIso(), deleted_by: u.id });
+  }),
+  restoreUser: wrap(async (id) => {
+    await updateDoc(doc(fs, 'profiles', id), { disabled: false, deleted_at: null, deleted_by: null });
+  }),
+
+  // ---- audit trail ----
+  writeAudit: async (entry) => {
+    const u = auth.currentUser;
+    if (!u) return;
+    try {
+      await addDoc(collection(fs, 'audit'), { ...entry, actor_id: u.uid, at: nowIso(), server_time: serverTimestamp() });
+    } catch (e) {
+      console.warn('Audit entry not saved', e);
+    }
+  },
+  listAudit: wrap(async ({ limit = 500, afterAt } = {}) => {
+    const clauses = [orderBy('at', 'desc'), qLimit(limit)];
+    if (afterAt) clauses.splice(1, 0, startAfter(afterAt));
+    return (await getDocs(query(collection(fs, 'audit'), ...clauses))).docs.map(withId);
   }),
 
   // ---- profiles ----
@@ -232,7 +270,12 @@ export const firebaseBackend = {
     const col = collection(fs, 'documents');
     return (await getDocs(isStaff(u) ? col : query(col, where('trainee_id', '==', u.id)))).docs.map(withId);
   }),
+  getDocument: wrap(async (id) => {
+    const snap = await getDoc(doc(fs, 'documents', id));
+    return snap.exists() ? withId(snap) : null;
+  }),
   createDocument: wrap(async (sessionId, type, key, data) => {
+
     const u = await requireUser();
     const s = withId(await getDoc(doc(fs, 'sessions', sessionId)));
     const d = { session_id: sessionId, trainee_id: s.trainee_id, type, key, data, locked: false, created_by: u.id, created_at: nowIso(), updated_at: nowIso() };

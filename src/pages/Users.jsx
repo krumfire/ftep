@@ -8,6 +8,7 @@ export default function Users() {
   const [list, setList] = useState(null);
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
+  const [showDeleted, setShowDeleted] = useState(false);
 
   const load = () => backend.listProfiles().then(setList).catch((e) => setErr(e.message));
   useEffect(() => {
@@ -54,7 +55,32 @@ export default function Users() {
   };
   const af = (k) => (e) => setAdding({ ...adding, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
 
-  const shown = (list || []).filter((p) => `${p.full_name} ${p.email} ${p.rank}`.toLowerCase().includes(q.toLowerCase()));
+  const remove = async (p) => {
+    if (!window.confirm(`Delete ${p.full_name} (${p.email})?\n\nThey will no longer be able to sign in or see anything in the app. Their past signatures and records are kept. You can restore them later from "Show deleted users".`)) return;
+    setErr('');
+    setOk('');
+    try {
+      await backend.deleteUser(p.id);
+      setOk(`Deleted ${p.full_name}.`);
+      await load();
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+  const restore = async (p) => {
+    setErr('');
+    try {
+      await backend.restoreUser(p.id);
+      setOk(`Restored ${p.full_name}.`);
+      await load();
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+
+  const shown = (list || [])
+    .filter((p) => (showDeleted ? p.disabled : !p.disabled))
+    .filter((p) => `${p.full_name} ${p.email} ${p.rank}`.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <div className="page">
@@ -90,11 +116,15 @@ export default function Users() {
           </div>
         </form>
       )}
-      <input placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} className="mt" />
+      <div className="row gap wrap mt">
+        <input placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} className="grow" />
+        <label className="check"><input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> Show deleted users</label>
+      </div>
       <div className="table-wrap mt">
         <table className="tbl stack">
-          <thead><tr><th>Name</th><th>Email</th><th>Rank</th><th>ID #</th><th>Role</th></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Rank</th><th>ID #</th><th>Role</th><th></th></tr></thead>
           <tbody>
+            {shown.length === 0 && <tr><td colSpan={6} className="muted">{showDeleted ? 'No deleted users.' : 'No users match.'}</td></tr>}
             {shown.map((p) => (
               <tr key={p.id}>
                 <td data-label="Name"><b>{p.full_name}</b></td>
@@ -102,9 +132,16 @@ export default function Users() {
                 <td data-label="Rank">{p.rank}</td>
                 <td data-label="ID #">{p.employee_id}</td>
                 <td data-label="Role">
-                  <select value={p.role} onChange={(e) => setRole(p, e.target.value)}>
+                  <select value={p.role} onChange={(e) => setRole(p, e.target.value)} disabled={p.disabled}>
                     {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
+                </td>
+                <td data-label="">
+                  {p.disabled ? (
+                    <button className="btn small" onClick={() => restore(p)}>Restore</button>
+                  ) : p.id !== user.id ? (
+                    <button className="btn small danger" onClick={() => remove(p)}>Delete</button>
+                  ) : null}
                 </td>
               </tr>
             ))}

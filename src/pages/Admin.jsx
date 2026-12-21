@@ -46,6 +46,7 @@ export default function Admin() {
     // Write "3 of 20" so spreadsheet apps don't turn "3/20" into a date.
     const safe = body.map((r) => r.map((v) => (typeof v === 'string' && /^\d+\/\d+$/.test(v) ? v.replace('/', ' of ') : v)));
     download(`FTEP-sessions-${today()}.csv`, toCsv([head, ...safe]), 'text/csv');
+    backend.logAction({ action: 'export.summary_csv', category: 'Exports', summary: `Exported sessions summary CSV (${filtered.length} sessions)` });
   };
 
   const exportBackup = () => {
@@ -61,6 +62,7 @@ export default function Admin() {
         signatures: all.sigs.filter((g) => ids.has(g.session_id)),
       }, null, 2),
     );
+    backend.logAction({ action: 'export.backup_json', category: 'Exports', summary: `Exported full backup JSON (${ids.size} sessions)` });
   };
 
   return (
@@ -71,6 +73,7 @@ export default function Admin() {
           <button className="btn" onClick={exportCsv} disabled={!all}>Export summary CSV</button>
           <button className="btn" onClick={exportBackup} disabled={!all}>Export full backup (JSON)</button>
           <button className="btn" onClick={() => window.print()} disabled={!all}>Print list</button>
+          <Link className="btn" to="/audit">Audit log</Link>
         </div>
       </div>
       {err && <div className="alert error">{err}</div>}
