@@ -3,6 +3,14 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.9.0',
+    date: '2026-12-21',
+    changes: [
+      'Password links are now sent from krumfiredepartment@gmail.com (so they show in its Sent folder): new users get a “Set your password” button in their welcome email, and Resend account email and Forgot password use it too',
+      'If the email script can’t be reached, Firebase sends its own password email as a backup',
+    ],
+  },
+  {
     version: '1.8.1',
     date: '2026-12-21',
     fixes: true,

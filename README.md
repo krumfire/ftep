@@ -57,16 +57,19 @@ The app sends email from the department Gmail account (krumfiredepartment@gmail.
 - **Welcome:** to a person when their account is created, whether they registered themselves or an admin added them
 - **Added to a session:** to the trainee and FTOs when they're put on an FTEP session (or added to one later)
 - **First sign-in:** to every administrator when a new user signs in for the first time
+- **Password links:** the "set your password" link for new users (inside the welcome email), for **Resend account email**, and for **Forgot password?** on the sign-in page. The script creates the Firebase password link itself, so these come from the department Gmail too and show in its **Sent** folder. If the script can't be reached, Firebase sends its own reset email instead.
 
-The script accepts requests only from users signed in to the app, and it sends only to email addresses that are registered FTEP users.
+The script accepts requests only from users signed in to the app (except Forgot password, which only ever sends a fixed reset email to a registered user's own address), it sends only to email addresses that are registered FTEP users, and only administrators can send password links for other people. krumfiredepartment@gmail.com must be an **owner** of the Firebase project, because the script reads profiles and creates password links as that account.
 
 Setup:
 1. Sign in to Google as **krumfiredepartment@gmail.com** and go to https://script.google.com > **New project**. Name it `KFD FTEP Email`.
 2. Delete the sample code and paste in the contents of [`apps-script/Code.gs`](apps-script/Code.gs). Save.
+   Then **Project Settings** (gear) > check **Show "appsscript.json" manifest file in editor**, open `appsscript.json` in the editor, replace it with [`apps-script/appsscript.json`](apps-script/appsscript.json), and save. (It lists the permissions the script needs, including creating Firebase password links.)
 3. **Project Settings** (gear) > **Script properties** > add:
    - `FIREBASE_API_KEY` = the Firebase Web API key (the same value as `VITE_FIREBASE_API_KEY`)
    - `FIREBASE_PROJECT_ID` = the Firebase project ID
 4. Back in the editor, choose the `testSend` function and click **Run**. Approve the permission prompts ("Advanced" > "Go to KFD FTEP Email" is expected for your own script). You should get a test email.
+   Optional: run `testPasswordLink` to check password links (it needs an FTEP login for krumfiredepartment@gmail.com, or change the address in the function).
 5. **Deploy > New deployment** > type **Web app**:
    - Execute as: **Me (krumfiredepartment@gmail.com)**
    - Who has access: **Anyone**

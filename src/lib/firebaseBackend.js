@@ -12,7 +12,7 @@ import {
 } from 'firebase/firestore';
 import { initialDocuments } from '../forms/definitions.js';
 import { uploadToCloudinary } from './cloudinary.js';
-import { sendEmails, welcomeMessages, sessionMessages, firstLoginMessages } from './notify.js';
+import { sendEmails, sendPasswordEmail, requestPasswordReset, welcomeMessages, sessionMessages, firstLoginMessages } from './notify.js';
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -65,6 +65,15 @@ const isStaff = (u) => u && (u.role === 'fto' || u.role === 'admin');
 
 // ---- email (Google Apps Script, see notify.js) ----
 const sendMail = (messages) => sendEmails(messages, () => auth.currentUser.getIdToken());
+
+// Welcome email with the set-password link inside it, sent by the department Gmail. If that
+// isn't possible, Firebase sends its reset email and the welcome email says to look for it.
+async function sendWelcomeWithLink(profile, firebaseReset) {
+  const [msg] = welcomeMessages(profile, { emailedReset: 'link' });
+  if (await sendPasswordEmail(msg, () => auth.currentUser.getIdToken())) return;
+  await firebaseReset(profile.email);
+  await sendMail(welcomeMessages(profile, { emailedReset: true }));
+}
 async function listAdmins() {
   return (await getDocs(query(collection(fs, 'profiles'), where('role', '==', 'admin')))).docs.map(withId).filter((p) => !p.disabled);
 }
@@ -138,7 +147,10 @@ export const firebaseBackend = {
     profileCache = null;
     await fbSignOut(auth);
   }),
+  // The department Gmail sends the reset link (so it shows in its Sent folder); if the email
+  // script isn't set up or fails, Firebase sends its own reset email instead.
   resetPassword: wrap(async (email) => {
+    if (await requestPasswordReset(email.trim())) return;
     await sendPasswordResetEmail(auth, email.trim());
   }),
 
@@ -157,8 +169,8 @@ export const firebaseBackend = {
         created_at: nowIso(), created_by: u.id, first_login_at: null,
       };
       await setDoc(doc(fs, 'profiles', cred.user.uid), profile);
-      if (sendReset) await sendPasswordResetEmail(tmpAuth, email.trim());
-      await sendMail(welcomeMessages(profile, { emailedReset: !!sendReset }));
+      if (sendReset) await sendWelcomeWithLink(profile, (m) => sendPasswordResetEmail(tmpAuth, m));
+      else await sendMail(welcomeMessages(profile, { emailedReset: false }));
       await fbSignOut(tmpAuth);
       return { id: cred.user.uid };
     } finally {
@@ -184,8 +196,7 @@ export const firebaseBackend = {
     const u = await requireUser();
     if (u.role !== 'admin') throw new Error('Only administrators can send account emails.');
     const p = withId(await getDoc(doc(fs, 'profiles', id)));
-    await sendPasswordResetEmail(auth, p.email);
-    await sendMail(welcomeMessages(p, { emailedReset: true }));
+    await sendWelcomeWithLink(p, (m) => sendPasswordResetEmail(auth, m));
     return p;
   }),
 

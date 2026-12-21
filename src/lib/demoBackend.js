@@ -45,6 +45,8 @@ function queueMail(d, messages) {
   d.outbox = d.outbox || [];
   for (const m of messages) {
     const r = renderText(m.template, m.data);
+    // Demo mode has no real password links.
+    for (const k of ['html', 'text']) r[k] = r[k].split('__PASSWORD_LINK__').join('#/login');
     d.outbox.unshift({ id: uid(), to: m.to, template: m.template, ...r, queued_at: now() });
     console.info('[demo email]', m.to.join(', '), r.subject);
   }
@@ -143,7 +145,7 @@ export const demoBackend = {
     const u = requireUser(d);
     if (u.role !== 'admin') throw new Error('Only administrators can send account emails.');
     const p = d.profiles.find((x) => x.id === id);
-    queueMail(d, welcomeMessages(p, { emailedReset: true }));
+    queueMail(d, welcomeMessages(p, { emailedReset: 'link' }));
     save(d);
     return p;
   },

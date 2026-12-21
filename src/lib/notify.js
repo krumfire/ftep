@@ -19,6 +19,7 @@ export const MAIL_TEMPLATES = {
 <p>An account has been created for you in the Krum Fire Department Paramedic Field Training &amp; Evaluation Program (FTEP) app.</p>
 <p><b>Email:</b> {{email}}<br><b>Role:</b> {{role}}</p>
 <p>{{passwordNote}}</p>
+{{raw_passwordButton}}
 ${button('{{appUrl}}', 'Open the FTEP app')}`),
     text: `Hello {{name}},
 
@@ -26,7 +27,7 @@ An account has been created for you in the Krum Fire Department Paramedic FTEP a
 Email: {{email}}
 Role: {{role}}
 
-{{passwordNote}}
+{{passwordNote}}{{passwordText}}
 
 Open the app: {{appUrl}}`,
   },
@@ -71,10 +72,17 @@ export function appUrl(hash = '') {
   return `${origin}${pathname}${hash ? `#${hash}` : ''}`;
 }
 
+// Marker the email script replaces with the user's "set your password" link.
+export const PASSWORD_LINK = '__PASSWORD_LINK__';
+
 // Each helper returns [{ to: [emails], template, data }]; the backend sends them.
+// emailedReset: 'link' = the set-password link is inside this email (sent by the department Gmail),
+// true = Firebase sends it separately, false = the admin gave a temporary password.
 export function welcomeMessages(profile, { emailedReset, selfRegistered }) {
+  const withLink = emailedReset === 'link';
   return [{
     to: [profile.email],
+    ...(withLink ? { passwordFor: profile.email } : {}),
     template: 'welcome',
     data: {
       name: profile.full_name,
@@ -82,9 +90,13 @@ export function welcomeMessages(profile, { emailedReset, selfRegistered }) {
       role: ROLE_NAMES[profile.role] || profile.role,
       passwordNote: selfRegistered
         ? 'Sign in with the email and password you chose when you registered.'
+        : withLink
+          ? 'Use the button below to set your password, then sign in with your email and that password. The link expires in 1 hour; if it does, use “Forgot password?” on the sign-in page.'
         : emailedReset
           ? 'You will receive a separate email with a link to set your password.'
           : 'Your administrator will give you a temporary password. You can change it with “Forgot password?” on the sign-in page.',
+      raw_passwordButton: withLink ? button(PASSWORD_LINK, 'Set your password') : '',
+      passwordText: withLink ? `\nSet your password: ${PASSWORD_LINK}` : '',
       appUrl: appUrl(),
     },
   }];
@@ -147,7 +159,8 @@ const esc = (v) =>
 
 export function render(template, data) {
   const t = MAIL_TEMPLATES[template];
-  const fill = (s, escape) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => (escape ? esc(data[k]) : String(data[k] ?? '')));
+  // Keys starting with raw_ hold HTML this file built itself, so they are not escaped.
+  const fill = (s, escape) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => (escape && !k.startsWith('raw_') ? esc(data[k]) : String(data[k] ?? '')));
   return { subject: fill(t.subject, false), text: fill(t.text, false), html: fill(t.html, true) };
 }
 export const renderText = render;
@@ -185,4 +198,40 @@ export async function sendEmails(messages, getToken) {
       console.warn('Email failed', m.template, e);
     }
   }
+}
+
+// Sends one email through the script and waits for its answer. Used for password emails, where
+// the app needs to know it worked (otherwise it falls back to Firebase's own email).
+// Returns true when the department Gmail sent it.
+async function postToScript(body) {
+  if (!emailConfigured) return false;
+  try {
+    // A text/plain POST is a "simple" request, so there's no CORS preflight; Apps Script's
+    // response (after its redirect) allows any origin, so the answer can be read.
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json();
+    if (!json.ok) console.warn('Email script:', json.error);
+    return !!json.ok;
+  } catch (e) {
+    console.warn('Email script unreachable', e);
+    return false;
+  }
+}
+
+// Welcome / resend email with a set-password link, from the department Gmail.
+export async function sendPasswordEmail(message, getToken) {
+  if (!emailConfigured) return false;
+  let idToken;
+  try { idToken = await getToken(); } catch { return false; }
+  const r = render(message.template, message.data);
+  return postToScript({ idToken, to: message.to, subject: r.subject, html: r.html, text: r.text, passwordFor: message.passwordFor, continueUrl: appUrl() });
+}
+
+// "Forgot password?" on the sign-in page (no one is signed in).
+export async function requestPasswordReset(email) {
+  return postToScript({ action: 'reset', email, continueUrl: appUrl() });
 }
