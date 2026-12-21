@@ -173,6 +173,16 @@ export const firebaseBackend = {
     await updateDoc(doc(fs, 'profiles', id), { disabled: false, deleted_at: null, deleted_by: null });
   }),
 
+  // Re-sends the new-account email, with a link to set a new password.
+  resendWelcome: wrap(async (id) => {
+    const u = await requireUser();
+    if (u.role !== 'admin') throw new Error('Only administrators can send account emails.');
+    const p = withId(await getDoc(doc(fs, 'profiles', id)));
+    await sendPasswordResetEmail(auth, p.email);
+    await sendMail(welcomeMessages(p, { emailedReset: true }));
+    return p;
+  }),
+
   // ---- audit trail ----
   writeAudit: async (entry) => {
     const u = auth.currentUser;

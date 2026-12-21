@@ -9,6 +9,7 @@ export default function Users() {
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
   const [showDeleted, setShowDeleted] = useState(false);
+  const [restored, setRestored] = useState(null);
 
   const load = () => backend.listProfiles().then(setList).catch((e) => setErr(e.message));
   useEffect(() => {
@@ -56,6 +57,7 @@ export default function Users() {
   const af = (k) => (e) => setAdding({ ...adding, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
 
   const remove = async (p) => {
+    setRestored(null);
     if (!window.confirm(`Delete ${p.full_name} (${p.email})?\n\nThey will no longer be able to sign in or see anything in the app. Their past signatures and records are kept. You can restore them later from "Show deleted users".`)) return;
     setErr('');
     setOk('');
@@ -72,7 +74,21 @@ export default function Users() {
     try {
       await backend.restoreUser(p.id);
       setOk(`Restored ${p.full_name}.`);
+      setRestored(p);
+      setShowDeleted(false);
       await load();
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+
+  const resend = async (p) => {
+    setErr('');
+    setOk('');
+    try {
+      await backend.resendWelcome(p.id);
+      setRestored(null);
+      setOk(`New account email sent to ${p.full_name} (${p.email}), with a link to set a new password.`);
     } catch (e) {
       setErr(e.message);
     }
@@ -90,7 +106,12 @@ export default function Users() {
       </div>
       <p className="muted">People who register themselves start as trainees. Administrators can add users here and assign or change anyone’s role (FTO, or Administrator for the EMS Administrator, EMS Captain, Assistant Chief and Medical Director).</p>
       {err && <div className="alert error">{err}</div>}
-      {ok && <div className="alert ok">{ok}</div>}
+      {ok && (
+        <div className="alert ok row between wrap">
+          <span>{ok}</span>
+          {restored && <button className="btn small primary" onClick={() => resend(restored)}>Resend new account email</button>}
+        </div>
+      )}
       {adding && (
         <form className="card mt" onSubmit={create}>
           <h3>Add user</h3>
@@ -139,9 +160,12 @@ export default function Users() {
                 <td data-label="">
                   {p.disabled ? (
                     <button className="btn small" onClick={() => restore(p)}>Restore</button>
-                  ) : p.id !== user.id ? (
-                    <button className="btn small danger" onClick={() => remove(p)}>Delete</button>
-                  ) : null}
+                  ) : (
+                    <div className="row gap nowrap-row">
+                      <button className="btn small" onClick={() => resend(p)} title="Send the new account email again, with a link to set a new password">Resend account email</button>
+                      {p.id !== user.id && <button className="btn small danger" onClick={() => remove(p)}>Delete</button>}
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}

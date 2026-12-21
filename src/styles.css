@@ -40,6 +40,7 @@ h3 { font-size: 1.05rem; }
 .inline-date { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
 .audit-details { white-space: pre-wrap; font: inherit; font-size: 0.82rem; background: #f6f7fb; border-radius: 6px; padding: 0.4rem 0.6rem; margin: 0.4rem 0 0; }
 .audit-tbl tr.clickable { cursor: pointer; }
+.nowrap-row { flex-wrap: nowrap; }
 .nowrap { white-space: nowrap; }
 .print-only { display: none; }
 .section-head { margin-bottom: 0.5rem; }

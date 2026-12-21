@@ -116,6 +116,7 @@ const AUDIT = {
     },
   },
   deleteUser: { pre: ([id]) => profileById(id), log: ([id], r, p) => ({ action: 'user.deleted', category: 'Users', target_id: id, summary: `Deleted user ${p?.full_name || id} (${p?.email || ''})` }) },
+  resendWelcome: { log: ([id], p) => ({ action: 'user.welcome_resent', category: 'Users', target_id: id, summary: `Re-sent new account email to ${p?.full_name || id} (${p?.email || ''})`, details: 'Includes a link to set a new password' }) },
   restoreUser: { pre: ([id]) => profileById(id), log: ([id], r, p) => ({ action: 'user.restored', category: 'Users', target_id: id, summary: `Restored user ${p?.full_name || id}` }) },
 
   createSession: {

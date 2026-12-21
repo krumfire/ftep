@@ -138,6 +138,16 @@ export const demoBackend = {
     save(d);
   },
 
+  async resendWelcome(id) {
+    const d = db();
+    const u = requireUser(d);
+    if (u.role !== 'admin') throw new Error('Only administrators can send account emails.');
+    const p = d.profiles.find((x) => x.id === id);
+    queueMail(d, welcomeMessages(p, { emailedReset: true }));
+    save(d);
+    return p;
+  },
+
   // ---- audit trail ----
   async writeAudit(entry) {
     const d = db();
