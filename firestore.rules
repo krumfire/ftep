@@ -16,6 +16,8 @@ service cloud.firestore {
     function isAdmin() { return signedIn() && role() == 'admin'; }
     function isStaff() { return signedIn() && (role() == 'fto' || role() == 'admin'); }
     function session(id) { return get(/databases/$(database)/documents/sessions/$(id)).data; }
+    // getAfter sees a session created in the same batch (new sessions are created together with their forms).
+    function sessionAfter(id) { return getAfter(/databases/$(database)/documents/sessions/$(id)).data; }
     function unchanged(field) {
       return request.resource.data.get(field, null) == resource.data.get(field, null);
     }
@@ -44,7 +46,7 @@ service cloud.firestore {
     match /documents/{docId} {
       allow read: if isStaff() || (signedIn() && resource.data.trainee_id == uid());
       allow create: if isStaff()
-        && request.resource.data.trainee_id == session(request.resource.data.session_id).trainee_id;
+        && request.resource.data.trainee_id == sessionAfter(request.resource.data.session_id).trainee_id;
       allow update: if isAdmin()
         || (isStaff() && resource.data.locked != true && unchanged('session_id') && unchanged('trainee_id'))
         || (signedIn() && resource.data.trainee_id == uid() && resource.data.locked != true
