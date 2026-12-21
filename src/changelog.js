@@ -3,6 +3,11 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.10.0',
+    date: '2026-12-21',
+    changes: ['New KFD FTEP app icon (FTEP monogram with the lone star and a KRUM FD bar) for home screens and the browser tab'],
+  },
+  {
     version: '1.9.1',
     date: '2026-12-21',
     fixes: true,
