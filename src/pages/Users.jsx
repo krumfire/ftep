@@ -17,6 +17,14 @@ export default function Users() {
     load();
   }, []);
 
+  const setCanCreate = async (p, allowed) => {
+    setErr('');
+    try {
+      await backend.updateProfile(p.id, { can_create_sessions: allowed });
+      await load();
+    } catch (e) { setErr(e.message); }
+  };
+
   const setRole = async (p, role) => {
     if (p.id === user.id && role !== 'admin' && !window.confirm('Remove your own admin access?')) return;
     setErr('');
@@ -146,7 +154,7 @@ export default function Users() {
         <h1>Users</h1>
         {!adding && <IconButton icon="userPlus" label="Add user" className="primary" onClick={() => { setOk(''); setEditing(null); setAdding({ ...blank, password: genPassword() }); }} />}
       </div>
-      <p className="muted hide-mobile">People who register themselves start as trainees. Administrators can add users here and assign or change anyone’s role (FTO, or Administrator for the EMS Administrator, EMS Captain, Assistant Chief and Medical Director).</p>
+      <p className="muted hide-mobile">People who register themselves start as trainees. Administrators can add users here and assign or change anyone’s role (FTO, or Administrator for the EMS Administrator, EMS Captain, Assistant Chief and Medical Director). Use “New sessions” to choose which FTOs can start new FTEP sessions.</p>
       {err && <div className="alert error">{err}</div>}
       {ok && (
         <div className="alert ok row between wrap">
@@ -211,9 +219,9 @@ export default function Users() {
       </div>
       <div className="table-wrap mt">
         <table className="tbl stack">
-          <thead><tr><th>Name</th><th>Email</th><th>Rank</th><th>ID #</th><th>Role</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Rank</th><th>ID #</th><th>Role</th><th>New sessions</th><th></th></tr></thead>
           <tbody>
-            {shown.length === 0 && <tr><td colSpan={6} className="muted">{showDeleted ? 'No deleted users.' : 'No users match.'}</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={7} className="muted">{showDeleted ? 'No deleted users.' : 'No users match.'}</td></tr>}
             {shown.map((p) => (
               <tr key={p.id}>
                 <td data-label="Name"><b>{p.full_name}</b></td>
@@ -224,6 +232,15 @@ export default function Users() {
                   <select value={p.role} onChange={(e) => setRole(p, e.target.value)} disabled={p.disabled}>
                     {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
+                </td>
+                <td data-label="New sessions">
+                  {p.role === 'admin' ? <span className="muted">Always allowed</span>
+                    : p.role === 'fto' ? (
+                      <label className="check" title="Allow this FTO to start new FTEP sessions">
+                        <input type="checkbox" checked={p.can_create_sessions !== false} disabled={p.disabled}
+                          onChange={(e) => setCanCreate(p, e.target.checked)} /> {p.can_create_sessions !== false ? 'Allowed' : 'Not allowed'}
+                      </label>
+                    ) : <span className="muted">Not allowed</span>}
                 </td>
                 <td data-label="">
                   {p.disabled ? (

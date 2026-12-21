@@ -13,6 +13,7 @@ import Profile from './pages/Profile.jsx';
 import Audit from './pages/Audit.jsx';
 import AdminLayout from './pages/AdminLayout.jsx';
 import WhatsNew from './pages/WhatsNew.jsx';
+import { canStartSessions } from './lib/util.js';
 import { APP_VERSION } from './version.js';
 import Icon from './components/Icon.jsx';
 
@@ -52,6 +53,7 @@ function Protected({ children, role }) {
   if (!user) return <Navigate to="/login" replace />;
   if (role === 'admin' && user.role !== 'admin') return <Navigate to="/" replace />;
   if (role === 'staff' && !['fto', 'admin'].includes(user.role)) return <Navigate to="/" replace />;
+  if (role === 'creator' && !canStartSessions(user)) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -80,7 +82,7 @@ export default function App() {
             <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
             <Route path="/register" element={user ? <Navigate to="/" /> : <Register />} />
             <Route path="/" element={<Protected><Dashboard /></Protected>} />
-            <Route path="/new" element={<Protected role="staff"><NewSession /></Protected>} />
+            <Route path="/new" element={<Protected role="creator"><NewSession /></Protected>} />
             <Route path="/s/:sid" element={<Protected><SessionView /></Protected>} />
             <Route path="/s/:sid/d/:did" element={<Protected><DocumentPage /></Protected>} />
             <Route path="/s/:sid/print" element={<Protected><PrintSession /></Protected>} />

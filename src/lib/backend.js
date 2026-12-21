@@ -112,6 +112,9 @@ const AUDIT = {
       if ('role' in patch && patch.role !== before?.role) {
         return { action: 'user.role_changed', category: 'Users', target_id: id, summary: `Changed role of ${name}: ${ROLES[before?.role] || before?.role} → ${ROLES[patch.role] || patch.role}` };
       }
+      if ('can_create_sessions' in patch && Object.keys(patch).length === 1) {
+        return { action: 'user.session_permission', category: 'Users', target_id: id, summary: `${patch.can_create_sessions ? 'Allowed' : 'Blocked'} ${name} ${patch.can_create_sessions ? 'to start' : 'from starting'} new FTEP sessions` };
+      }
       const changes = Object.keys(patch).filter((k) => before?.[k] !== patch[k]).map((k) => `${k.replace(/_/g, ' ')}: ${short(before?.[k])} → ${short(patch[k])}`);
       if (!changes.length) return null;
       return { action: 'user.profile_updated', category: 'Users', target_id: id, summary: `Updated profile of ${name}`, details: changes.join('; ') };

@@ -144,3 +144,7 @@ export function sortDocs(docs) {
   return [...docs].sort((a, b) =>
     TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) || ck(a) - ck(b) || (a.created_at || '').localeCompare(b.created_at || ''));
 }
+
+// Who may start a new FTEP session: administrators always; FTOs unless an administrator turned it off.
+export const canStartSessions = (p) =>
+  !!p && !p.disabled && (p.role === 'admin' || (p.role === 'fto' && p.can_create_sessions !== false));

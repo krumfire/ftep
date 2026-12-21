@@ -3,6 +3,14 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.8.0',
+    date: '2026-12-21',
+    changes: [
+      'Administrators can allow or block each FTO from starting new FTEP sessions (Admin › Users, “New sessions” column). Administrators can always start sessions',
+      'Removed the “+” icon from the New FTEP session, New and Add attempt buttons',
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-21',
     changes: [

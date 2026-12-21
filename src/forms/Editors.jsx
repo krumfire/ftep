@@ -240,7 +240,7 @@ export function AirwayEditor({ data, setData, session, ctx }) {
           ))}
         </tbody>
       </table>
-      {ctx.staffEdit && <IconButton icon="plus" label="Add attempt" className="no-print" onClick={add} />}
+      {ctx.staffEdit && <IconButton label="Add attempt" className="no-print" onClick={add} />}
       <label className="field">
         <span>Comments</span>
         <Area value={data.comments} onChange={(v) => setData((d) => ({ ...d, comments: v }))} disabled={!ctx.staffEdit} />

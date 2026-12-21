@@ -4,6 +4,11 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.8.0 (2026-12-21)
+
+- Administrators can allow or block each FTO from starting new FTEP sessions (Admin › Users, “New sessions” column). Administrators can always start sessions
+- Removed the “+” icon from the New FTEP session, New and Add attempt buttons
+
 ## 1.7.0 (2026-12-21)
 
 - Version number shown at the bottom of every page, with this “What’s new” history of changes

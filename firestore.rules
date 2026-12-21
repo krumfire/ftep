@@ -33,14 +33,17 @@ service cloud.firestore {
       // Users may edit their own name/rank/ID, never their role. Admins may edit anything.
       allow update: if isAdmin()
         || (signedIn() && userId == uid() && unchanged('role') && unchanged('email')
-            && unchanged('disabled') && unchanged('deleted_at') && unchanged('deleted_by'));
+            && unchanged('disabled') && unchanged('deleted_at') && unchanged('deleted_by')
+            && unchanged('can_create_sessions'));
       allow delete: if isAdmin();
     }
 
     // ---- FTEP sessions (one per trainee workbook) ----
     match /sessions/{sessionId} {
       allow read: if isStaff() || (signedIn() && resource.data.trainee_id == uid());
-      allow create, update: if isStaff();
+      // Admins can always start a session; FTOs can unless an admin turned it off on their profile.
+      allow create: if isAdmin() || (isStaff() && me().get('can_create_sessions', true) != false);
+      allow update: if isStaff();
       allow delete: if isAdmin();
     }
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { backend } from '../lib/backend.js';
 import { useAuth } from '../App.jsx';
-import { sessionProgress, fmtDate } from '../lib/util.js';
+import { sessionProgress, fmtDate, canStartSessions } from '../lib/util.js';
 import { IconButton } from '../components/Icon.jsx';
 
 export default function Dashboard() {
@@ -29,13 +29,13 @@ export default function Dashboard() {
     <div className="page">
       <div className="row between wrap page-head">
         <h1>{staff ? 'FTEP Sessions' : 'My Field Training'}</h1>
-        {staff && <IconButton as={Link} to="/new" icon="plus" label="New FTEP session" className="primary" />}
+        {canStartSessions(user) && <IconButton as={Link} to="/new" label="New FTEP session" className="primary" />}
       </div>
       {err && <div className="alert error">{err}</div>}
       {!rows && !err && <p className="muted">Loading…</p>}
       {rows && rows.length === 0 && (
         <div className="card empty">
-          {staff ? 'No FTEP sessions yet. Start one for a trainee with “New FTEP session”.' : 'You have not been assigned an FTEP workbook yet. Your FTO or an administrator will start one for you.'}
+          {staff ? (canStartSessions(user) ? 'No FTEP sessions yet. Start one for a trainee with “New FTEP session”.' : 'No FTEP sessions yet. An administrator can start one.') : 'You have not been assigned an FTEP workbook yet. Your FTO or an administrator will start one for you.'}
         </div>
       )}
       {mine.length > 0 && <SessionCards title={staff ? 'Assigned to me' : null} rows={mine} />}

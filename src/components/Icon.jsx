@@ -35,7 +35,7 @@ export default function Icon({ name, size = 18, className = '' }) {
 export function IconButton({ icon, label, compact, className = '', as: As = 'button', ...rest }) {
   return (
     <As className={`btn ${compact ? 'compact' : ''} ${className}`} title={label} aria-label={label} {...rest}>
-      <Icon name={icon} />
+      {icon && <Icon name={icon} />}
       <span className="btn-label">{label}</span>
     </As>
   );
@@ -77,7 +77,7 @@ export function MoreMenu({ items, label = 'More actions', icon = 'more', text })
   return (
     <div className="menu" ref={ref}>
       <button ref={btn} className={`btn ${text ? 'compact' : 'icon-only'}`} aria-haspopup="menu" aria-expanded={open} title={label} aria-label={label} onClick={toggle}>
-        <Icon name={icon} />
+        {icon && <Icon name={icon} />}
         {text && <span className="btn-label">{text}</span>}
       </button>
       {open && (

@@ -126,7 +126,7 @@ export default function SessionView() {
           <section key={g.title} className="mt">
             <div className="row between section-head">
               <h2>{g.title}</h2>
-              {g.add && staff && <IconButton icon="plus" label="New" className="small primary" onClick={() => add(g.add)} />}
+              {g.add && staff && <IconButton label="New" className="small primary" onClick={() => add(g.add)} />}
             </div>
             {list.length === 0 && <p className="muted small">None yet.</p>}
             <ul className="doc-list">
