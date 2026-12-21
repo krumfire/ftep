@@ -31,6 +31,47 @@ export default function Users() {
 
   const blank = { full_name: '', rank: '', employee_id: '', email: '', password: '', role: 'trainee', sendReset: backend.mode !== 'demo' };
   const [adding, setAdding] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const startEdit = (p) => {
+    setOk('');
+    setErr('');
+    setAdding(null);
+    setEditing({ id: p.id, email: p.email, full_name: p.full_name || '', rank: p.rank || '', employee_id: p.employee_id || '', role: p.role, before: p });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const ef = (k) => (e) => setEditing({ ...editing, [k]: e.target.value });
+  const saveEdit = async (e) => {
+    e.preventDefault();
+    setErr('');
+    const { id, before, email, ...fields } = editing;
+    const patch = Object.fromEntries(Object.entries(fields).filter(([k, v]) => v !== (before[k] || '')));
+    if (!Object.keys(patch).length) return setEditing(null);
+    if (id === user.id && patch.role && patch.role !== 'admin' && !window.confirm('Remove your own admin access?')) return;
+    setSaving(true);
+    try {
+      await backend.updateProfile(id, patch);
+      // Keep the names shown on FTEP sessions in step with the profile.
+      if (patch.full_name) {
+        const sessions = await backend.listSessions();
+        for (const s of sessions) {
+          const fix = {};
+          if (s.trainee_id === id) fix.trainee_name = patch.full_name;
+          if (s.fto1_id === id) fix.fto1_name = patch.full_name;
+          if (s.fto2_id === id) fix.fto2_name = patch.full_name;
+          if (Object.keys(fix).length) await backend.updateSession(s.id, fix);
+        }
+      }
+      setOk(`Saved changes to ${fields.full_name}.`);
+      setEditing(null);
+      await load();
+      if (id === user.id) refresh();
+    } catch (x) {
+      setErr(x.message);
+    } finally {
+      setSaving(false);
+    }
+  };
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState('');
   const genPassword = () => {
@@ -103,7 +144,7 @@ export default function Users() {
     <div className="page">
       <div className="row between page-head">
         <h1>Users</h1>
-        {!adding && <IconButton icon="userPlus" label="Add user" className="primary" onClick={() => { setOk(''); setAdding({ ...blank, password: genPassword() }); }} />}
+        {!adding && <IconButton icon="userPlus" label="Add user" className="primary" onClick={() => { setOk(''); setEditing(null); setAdding({ ...blank, password: genPassword() }); }} />}
       </div>
       <p className="muted hide-mobile">People who register themselves start as trainees. Administrators can add users here and assign or change anyone’s role (FTO, or Administrator for the EMS Administrator, EMS Captain, Assistant Chief and Medical Director).</p>
       {err && <div className="alert error">{err}</div>}
@@ -112,6 +153,32 @@ export default function Users() {
           <span>{ok}</span>
           {restored && <IconButton icon="mail" label="Resend new account email" className="small primary" onClick={() => resend(restored)} />}
         </div>
+      )}
+      {editing && (
+        <form className="card mt" onSubmit={saveEdit}>
+          <h3>Edit user</h3>
+          <label className="field"><span>Full name</span><input value={editing.full_name} onChange={ef('full_name')} required /></label>
+          <div className="grid2">
+            <label className="field"><span>Rank / Title</span><input value={editing.rank} onChange={ef('rank')} /></label>
+            <label className="field"><span>Employee ID #</span><input value={editing.employee_id} onChange={ef('employee_id')} /></label>
+            <label className="field">
+              <span>Email</span>
+              <input value={editing.email} disabled />
+              <small className="muted">This is their sign-in, so it can’t be changed here.</small>
+            </label>
+            <label className="field">
+              <span>Role</span>
+              <select value={editing.role} onChange={ef('role')}>
+                {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+          </div>
+          <p className="muted small">Name changes also update the trainee/FTO names shown on their FTEP sessions. Signatures already made keep the name used when signing.</p>
+          <div className="row gap mt">
+            <button className="btn primary" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
+            <button type="button" className="btn ghost" onClick={() => setEditing(null)}>Cancel</button>
+          </div>
+        </form>
       )}
       {adding && (
         <form className="card mt" onSubmit={create}>
@@ -165,6 +232,7 @@ export default function Users() {
                     <MoreMenu
                       label={`Actions for ${p.full_name}`}
                       items={[
+                        { icon: 'edit', label: 'Edit user', onClick: () => startEdit(p) },
                         { icon: 'mail', label: 'Resend account email', onClick: () => resend(p) },
                         p.id !== user.id && { icon: 'trash', label: 'Delete user', onClick: () => remove(p), danger: true },
                       ]}
