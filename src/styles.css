@@ -125,6 +125,11 @@ input:disabled, select:disabled, textarea:disabled { background: #f7f8fb; color:
 textarea { resize: vertical; }
 .field { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.6rem 0; }
 .field > span { font-weight: 600; font-size: 0.9rem; }
+/* Button groups keep their natural width instead of stretching across a field */
+.field > .seg, .field > label > .seg { align-self: flex-start; }
+/* Yes/No (and Video/Manual) buttons are all the same width */
+.seg.yn .seg-btn { width: 3.4rem; padding-left: 0; padding-right: 0; text-align: center; }
+.seg.yn .seg-btn:last-child { border-right: 0; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
 .alert { padding: 0.6rem 0.8rem; border-radius: 8px; background: #eef0f7; margin: 0.6rem 0; }
 .alert.error { background: var(--errbg); color: var(--err); }
@@ -185,7 +190,19 @@ textarea { resize: vertical; }
 .stamp { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 700; color: var(--navy); background: #eef0fa; padding: 0.2rem 0.5rem; border-radius: 6px; white-space: nowrap; }
 .stamp .x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 0 0.1rem; }
 .table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
-.airway td { min-width: 70px; }
+.airway td { min-width: 0; }
+.scroll-x { overflow-x: auto; max-width: 100%; }
+/* Airway log: tighter cells so all columns fit inside the card on desktop */
+.airway th, .airway td { padding-left: 0.35rem; padding-right: 0.35rem; }
+.airway .seg-btn { padding: 0.35rem 0.4rem; font-size: 0.85rem; }
+.airway .seg.yn .seg-btn { width: 2.6rem; }
+.airway td[data-label="Video or Manual"] .seg.yn .seg-btn { width: 3.5rem; }
+.airway th { font-size: 0.68rem; }
+.airway input[type=text], .airway input:not([type]) { min-width: 4.5rem; width: 100%; }
+.airway input[type=date] { min-width: 0; width: 8.4rem; padding-left: 0.4rem; padding-right: 0.3rem; font-size: 0.85rem; }
+.airway select { padding-left: 0.3rem; padding-right: 0.3rem; }
+.btn.icon-only { padding: 0.45rem; min-width: 36px; }
+.btn.icon-only .btn-label { display: none; }
 .rubric { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem; margin: 0.6rem 0; }
 .rubric-title { font-weight: 700; margin-bottom: 0.4rem; }
 .rubric-opts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
@@ -224,6 +241,13 @@ textarea { resize: vertical; }
 .sigpad { width: 100%; height: 220px; border: 2px solid var(--navy); border-radius: 8px; background: #fff; touch-action: none; display: block; }
 
 /* ---------- mobile ---------- */
+/* Megacode rating tables: same column widths in every section so they line up */
+@media (min-width: 761px) {
+  table.ratings { table-layout: fixed; width: 100%; }
+  table.ratings col.c-crit { width: 38%; }
+  table.ratings col.c-rate { width: 230px; }
+  table.ratings td { vertical-align: middle; }
+}
 @media (max-width: 760px) {
   .hide-mobile { display: none !important; }
   .show-mobile { display: inline; }
@@ -310,3 +334,6 @@ textarea { resize: vertical; }
   input[type='date']::-webkit-calendar-picker-indicator { display: none; }
   a { color: inherit; text-decoration: none; }
 }
+
+/* Space around "Add attempt" between the airway table and Comments */
+.add-row { margin: 0.75rem 0 1.25rem; }

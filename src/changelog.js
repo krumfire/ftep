@@ -3,6 +3,16 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.8.1',
+    date: '2026-12-21',
+    fixes: true,
+    changes: [
+      'Airway check-off log now fits inside the page (Delete is an icon; tighter columns) and Add attempt has proper spacing',
+      'Megacode rating tables line up: every section uses the same column widths',
+      'Yes and No buttons are the same size everywhere, and no longer stretch across the page',
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2026-12-21',
     changes: [

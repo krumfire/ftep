@@ -180,7 +180,7 @@ export function ChecklistEditor({ doc, data, setData, ctx }) {
 
 // ---------------------------------------------------------------------------
 const YN = ({ value, onChange, disabled, labels = ['Yes', 'No'] }) => (
-  <div className="seg">
+  <div className="seg yn">
     {labels.map((l) => (
       <button key={l} className={`seg-btn ${value === l ? 'on' : ''}`} disabled={disabled} onClick={() => onChange(value === l ? null : l)}>{l}</button>
     ))}
@@ -206,6 +206,7 @@ export function AirwayEditor({ data, setData, session, ctx }) {
         <div className="stat"><b>{n.fto2}</b>/{AIRWAY.requiredFto2}<span>with 2nd FTO{session.fto2_name ? ` (${session.fto2_name})` : ''}</span></div>
         <div className="stat"><b>{n.attempts}</b><span>total attempts logged</span></div>
       </div>
+      <div className="scroll-x">
       <table className="tbl stack airway">
         <thead>
           <tr>
@@ -235,12 +236,13 @@ export function AirwayEditor({ data, setData, session, ctx }) {
               <td data-label="FTO">
                 <StampCell value={r.stamp} user={ctx.user} canStamp={ctx.staffEdit} onStamp={() => setRow(i, { stamp: stamp(ctx.user) })} onClear={() => setRow(i, { stamp: null })} />
               </td>
-              <td className="no-print">{ctx.staffEdit && <IconButton icon="trash" label="Delete attempt" className="small ghost danger" compact onClick={() => removeRow(i)} />}</td>
+              <td className="no-print">{ctx.staffEdit && <IconButton icon="trash" label="Delete attempt" className="small ghost danger icon-only" onClick={() => removeRow(i)} />}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {ctx.staffEdit && <IconButton label="Add attempt" className="no-print" onClick={add} />}
+      </div>
+      {ctx.staffEdit && <div className="add-row no-print"><IconButton label="Add attempt" onClick={add} /></div>}
       <label className="field">
         <span>Comments</span>
         <Area value={data.comments} onChange={(v) => setData((d) => ({ ...d, comments: v }))} disabled={!ctx.staffEdit} />
@@ -271,8 +273,9 @@ export function MegacodeEditor({ data, setData, session, ctx }) {
       {MEGACODE.sections.map((s, si) => (
         <div key={s.title} className="card-section">
           <h3 className="section-title">{s.title}</h3>
-          <table className="tbl stack">
-            <thead><tr><th>Criteria</th><th className="w-rate">Rating (1-5)</th><th>Comments</th></tr></thead>
+          <table className="tbl stack ratings">
+            <colgroup><col className="c-crit" /><col className="c-rate" /><col /></colgroup>
+            <thead><tr><th>Criteria</th><th>Rating (1-5)</th><th>Comments</th></tr></thead>
             <tbody>
               {s.criteria.map((c, ci) => {
                 const k = `${si}.${ci}`;

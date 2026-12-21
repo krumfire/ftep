@@ -4,6 +4,12 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.8.1 (2026-12-21) - Fixes
+
+- Airway check-off log now fits inside the page (Delete is an icon; tighter columns) and Add attempt has proper spacing
+- Megacode rating tables line up: every section uses the same column widths
+- Yes and No buttons are the same size everywhere, and no longer stretch across the page
+
 ## 1.8.0 (2026-12-21)
 
 - Administrators can allow or block each FTO from starting new FTEP sessions (Admin › Users, “New sessions” column). Administrators can always start sessions
