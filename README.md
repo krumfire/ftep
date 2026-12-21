@@ -51,6 +51,27 @@ Web app for the Krum Fire Department Paramedic Field Training & Evaluation Progr
 
 > Unsigned uploads mean anyone who knows the preset name can upload to it, and uploaded files are reachable by their (hard-to-guess) URL. That's normally fine for training essays. If you want stricter control, use a Cloudinary "authenticated" delivery type with a small signing function (for example a Firebase Cloud Function).
 
+### 2b. EmailJS (email notifications)
+
+The app sends these emails from the department Gmail account (krumfiredepartment@gmail.com):
+- **Welcome:** sent to a person when their account is created, whether they registered themselves or an admin added them
+- **Added to a session:** sent to the trainee and FTOs when they're put on an FTEP session (or added to one later)
+- **First sign-in:** sent to every administrator when a new user signs in for the first time
+
+Setup:
+1. Create a free account at https://www.emailjs.com (200 emails/month free).
+2. **Email Services** > Add New Service > **Gmail** > Connect Account, and sign in as krumfiredepartment@gmail.com. Copy the **Service ID**.
+3. **Email Templates** > Create New Template. Set:
+   - **To Email:** `{{to_email}}`
+   - **Subject:** `{{subject}}`
+   - **Content:** switch the editor to code/HTML and enter exactly `{{{html}}}` (three braces, so the formatted message isn't escaped)
+   - **From Name:** `Krum Fire Department FTEP` (optional)
+   - Save it and copy the **Template ID**.
+4. **Account** > General: copy the **Public Key**. Under **Security**, add `krumfire.github.io` to the allowed domains if that option is offered.
+5. Add the three values as repository variables (step 3 below): `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, `VITE_EMAILJS_PUBLIC_KEY`, then re-run the deploy.
+
+If these variables aren't set, the app still works and just skips sending email.
+
 ### 3. GitHub repository and Pages
 
 1. Upload every file in this folder to the `krumfire/ftep` repository on the `main` branch. Skip `node_modules/` and `dist/` if they are present.
@@ -65,6 +86,9 @@ Web app for the Krum Fire Department Paramedic Field Training & Evaluation Progr
    | `VITE_FIREBASE_APP_ID` | from Firebase step 5 |
    | `VITE_CLOUDINARY_CLOUD_NAME` | your Cloudinary cloud name |
    | `VITE_CLOUDINARY_UPLOAD_PRESET` | the unsigned preset name |
+   | `VITE_EMAILJS_SERVICE_ID` | EmailJS Gmail service ID |
+   | `VITE_EMAILJS_TEMPLATE_ID` | EmailJS template ID |
+   | `VITE_EMAILJS_PUBLIC_KEY` | EmailJS public key |
 
    These values are designed to be public in a web app. Security comes from the Firestore rules, not from hiding them.
 4. **Actions** tab > "Deploy to GitHub Pages" > **Run workflow**. Every later push to `main` redeploys automatically. The site will be at `https://krumfire.github.io/ftep/`.
@@ -107,6 +131,7 @@ src/components/           signature pad and signature block
 src/pages/                login/register, sessions, admin, users, print view
 src/lib/firebaseBackend.js  Firebase Auth + Firestore
 src/lib/cloudinary.js     essay uploads
+src/lib/notify.js         email notification wording + EmailJS sending
 src/lib/demoBackend.js    browser-only demo mode
 firestore.rules           database security rules (publish these in Firebase)
 .github/workflows/deploy.yml  builds and deploys to GitHub Pages

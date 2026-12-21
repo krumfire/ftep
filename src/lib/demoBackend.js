@@ -1,6 +1,7 @@
 // Demo backend: stores everything in this browser's localStorage.
 // For trying the app only. Data never leaves the device and is NOT secure.
 import { initialDocuments } from '../forms/definitions.js';
+import { welcomeMessages, sessionMessages, firstLoginMessages, renderText, sendEmails } from './notify.js';
 
 const KEY = 'kfd-ftep-demo-v1';
 const AUTH_KEY = 'kfd-ftep-demo-auth';
@@ -39,6 +40,16 @@ function requireUser(d) {
   if (!u) throw new Error('Not signed in');
   return u;
 }
+// Demo mode doesn't send email; messages are kept in an outbox (Admin > Email outbox).
+function queueMail(d, messages) {
+  d.outbox = d.outbox || [];
+  for (const m of messages) {
+    const r = renderText(m.template, m.data);
+    d.outbox.unshift({ id: uid(), to: m.to, template: m.template, ...r, queued_at: now() });
+    console.info('[demo email]', m.to.join(', '), r.subject);
+  }
+  sendEmails(messages); // real email too, if EmailJS is configured
+}
 const isStaff = (u) => u && (u.role === 'fto' || u.role === 'admin');
 function canSeeSession(u, s) {
   return isStaff(u) || s.trainee_id === u.id;
@@ -67,7 +78,9 @@ export const demoBackend = {
     d.users.push({ id, email, salt, hash: await hash(password, salt) });
     // In demo mode the first account becomes the administrator.
     const role = d.profiles.length === 0 ? 'admin' : 'trainee';
-    d.profiles.push({ id, email, full_name, rank: rank || '', employee_id: employee_id || '', role, created_at: now() });
+    const profile = { id, email, full_name, rank: rank || '', employee_id: employee_id || '', role, created_at: now(), first_login_at: now() };
+    d.profiles.push(profile);
+    queueMail(d, [...welcomeMessages(profile, { selfRegistered: true }), ...firstLoginMessages(profile, d.profiles.filter((p) => p.role === 'admin'), { selfRegistered: true })]);
     save(d);
     localStorage.setItem(AUTH_KEY, id);
     emit();
@@ -82,7 +95,9 @@ export const demoBackend = {
     const salt = uid();
     const id = uid();
     d.users.push({ id, email, salt, hash: await hash(password, salt) });
-    d.profiles.push({ id, email, full_name, rank: rank || '', employee_id: employee_id || '', role: role || 'trainee', created_at: now(), created_by: u.id });
+    const profile = { id, email, full_name, rank: rank || '', employee_id: employee_id || '', role: role || 'trainee', created_at: now(), created_by: u.id, first_login_at: null };
+    d.profiles.push(profile);
+    queueMail(d, welcomeMessages(profile, { emailedReset: false }));
     save(d);
     return { id };
   },
@@ -90,6 +105,12 @@ export const demoBackend = {
     const d = db();
     const u = d.users.find((x) => x.email === email.trim().toLowerCase());
     if (!u || (await hash(password, u.salt)) !== u.hash) throw new Error('Invalid email or password.');
+    const p = d.profiles.find((x) => x.id === u.id);
+    if (p && p.first_login_at === null) {
+      p.first_login_at = now();
+      queueMail(d, firstLoginMessages(p, d.profiles.filter((x) => x.role === 'admin'), { selfRegistered: false }));
+      save(d);
+    }
     localStorage.setItem(AUTH_KEY, u.id);
     emit();
   },
@@ -141,6 +162,7 @@ export const demoBackend = {
     for (const doc of initialDocuments()) {
       d.documents.push({ id: uid(), session_id: s.id, locked: false, ...doc, created_by: u.id, created_at: now(), updated_at: now() });
     }
+    queueMail(d, sessionMessages(s, null, d.profiles, u).filter((m) => m.to[0] !== u.email));
     save(d);
     return s;
   },
@@ -149,7 +171,9 @@ export const demoBackend = {
     const u = requireUser(d);
     if (!isStaff(u)) throw new Error('Not allowed');
     const s = d.sessions.find((x) => x.id === id);
+    const before = { ...s };
     Object.assign(s, patch, { updated_at: now() });
+    queueMail(d, sessionMessages(s, before, d.profiles, u).filter((m) => m.to[0] !== u.email));
     save(d);
     return s;
   },
@@ -249,6 +273,13 @@ export const demoBackend = {
     const doc = d.documents.find((x) => x.id === sig.document_id);
     if (doc) doc.locked = false;
     save(d);
+  },
+
+  async listOutbox() {
+    const d = db();
+    const u = requireUser(d);
+    if (u.role !== 'admin') return [];
+    return d.outbox || [];
   },
 
   // ---- files ----

@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { initialDocuments } from '../forms/definitions.js';
 import { uploadToCloudinary } from './cloudinary.js';
+import { sendEmails, welcomeMessages, sessionMessages, firstLoginMessages } from './notify.js';
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -51,6 +52,12 @@ async function requireUser() {
   return u;
 }
 const isStaff = (u) => u && (u.role === 'fto' || u.role === 'admin');
+
+// ---- email (EmailJS, see notify.js) ----
+const sendMail = sendEmails;
+async function listAdmins() {
+  return (await getDocs(query(collection(fs, 'profiles'), where('role', '==', 'admin')))).docs.map(withId);
+}
 
 function friendly(err) {
   const map = {
@@ -92,15 +99,26 @@ export const firebaseBackend = {
   signUp: wrap(async ({ email, password, full_name, rank, employee_id }) => {
     const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
     // New accounts are always trainees; an administrator promotes FTOs/admins in the Users page.
-    await setDoc(doc(fs, 'profiles', cred.user.uid), {
-      email: email.trim().toLowerCase(), full_name, rank: rank || '', employee_id: employee_id || '', role: 'trainee', created_at: nowIso(),
-    });
+    const profile = {
+      email: email.trim().toLowerCase(), full_name, rank: rank || '', employee_id: employee_id || '', role: 'trainee',
+      created_at: nowIso(), first_login_at: nowIso(),
+    };
+    await setDoc(doc(fs, 'profiles', cred.user.uid), profile);
     profileCache = null;
+    const admins = await listAdmins().catch(() => []);
+    await sendMail([...welcomeMessages(profile, { selfRegistered: true }), ...firstLoginMessages(profile, admins, { selfRegistered: true })]);
     return { needsConfirmation: false };
   }),
   signIn: wrap(async ({ email, password }) => {
-    await signInWithEmailAndPassword(auth, email.trim(), password);
+    const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
     profileCache = null;
+    // Accounts created by an administrator carry first_login_at: null until they first sign in.
+    const p = await loadProfile(cred.user);
+    if (p && p.first_login_at === null) {
+      await updateDoc(doc(fs, 'profiles', p.id), { first_login_at: nowIso() });
+      const admins = await listAdmins().catch(() => []);
+      await sendMail(firstLoginMessages(p, admins, { selfRegistered: false }));
+    }
   }),
   signOut: wrap(async () => {
     profileCache = null;
@@ -119,11 +137,13 @@ export const firebaseBackend = {
     try {
       const tmpAuth = getAuth(tmp);
       const cred = await createUserWithEmailAndPassword(tmpAuth, email.trim(), password);
-      await setDoc(doc(fs, 'profiles', cred.user.uid), {
+      const profile = {
         email: email.trim().toLowerCase(), full_name, rank: rank || '', employee_id: employee_id || '', role: role || 'trainee',
-        created_at: nowIso(), created_by: u.id,
-      });
+        created_at: nowIso(), created_by: u.id, first_login_at: null,
+      };
+      await setDoc(doc(fs, 'profiles', cred.user.uid), profile);
       if (sendReset) await sendPasswordResetEmail(tmpAuth, email.trim());
+      await sendMail(welcomeMessages(profile, { emailedReset: !!sendReset }));
       await fbSignOut(tmpAuth);
       return { id: cred.user.uid };
     } finally {
@@ -167,10 +187,19 @@ export const firebaseBackend = {
       });
     }
     await batch.commit();
-    return { id: ref.id, ...s };
+    const created = { id: ref.id, ...s };
+    const profiles = (await getDocs(collection(fs, 'profiles'))).docs.map(withId);
+    await sendMail(sessionMessages(created, null, profiles, u).filter((m) => m.to[0] !== u.email));
+    return created;
   }),
   updateSession: wrap(async (id, patch) => {
+    const u = await requireUser();
+    const before = withId(await getDoc(doc(fs, 'sessions', id)));
     await updateDoc(doc(fs, 'sessions', id), { ...patch, updated_at: nowIso() });
+    if (['trainee_id', 'fto1_id', 'fto2_id'].some((k) => k in patch && patch[k] !== before[k])) {
+      const profiles = (await getDocs(collection(fs, 'profiles'))).docs.map(withId);
+      await sendMail(sessionMessages({ ...before, ...patch, id }, before, profiles, u).filter((m) => m.to[0] !== u.email));
+    }
     // keep trainee_id denormalized on child records so rules can check it
     if ('trainee_id' in patch) {
       const docs = await getDocs(query(collection(fs, 'documents'), where('session_id', '==', id)));
