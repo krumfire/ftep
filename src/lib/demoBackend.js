@@ -1,7 +1,7 @@
 // Demo backend: stores everything in this browser's localStorage.
 // For trying the app only. Data never leaves the device and is NOT secure.
 import { initialDocuments } from '../forms/definitions.js';
-import { welcomeMessages, sessionMessages, firstLoginMessages, renderText } from './notify.js';
+import { welcomeMessages, sessionMessages, firstLoginMessages, approvalRequestMessages, approvedMessages, renderText } from './notify.js';
 
 const KEY = 'kfd-ftep-demo-v1';
 const AUTH_KEY = 'kfd-ftep-demo-auth';
@@ -78,10 +78,13 @@ export const demoBackend = {
     const id = uid();
     d.users.push({ id, email, salt, hash: await hash(password, salt) });
     // In demo mode the first account becomes the administrator.
-    const role = d.profiles.length === 0 ? 'admin' : 'trainee';
-    const profile = { id, email, full_name, rank: rank || '', employee_id: employee_id || '', role, created_at: now(), first_login_at: now() };
+    // Everyone else who signs up online waits for approval by an administrator or FTO.
+    const first = d.profiles.length === 0;
+    const role = first ? 'admin' : 'trainee';
+    const profile = { id, email, full_name, rank: rank || '', employee_id: employee_id || '', role, status: first ? 'active' : 'pending', created_at: now(), first_login_at: now() };
+    const approvers = d.profiles.filter((p) => isStaff(p) && !p.disabled && (p.status || 'active') === 'active');
     d.profiles.push(profile);
-    queueMail(d, [...welcomeMessages(profile, { selfRegistered: true }), ...firstLoginMessages(profile, d.profiles.filter((p) => p.role === 'admin' && !p.disabled), { selfRegistered: true })]);
+    queueMail(d, [...welcomeMessages(profile, { selfRegistered: true }), ...(first ? [] : approvalRequestMessages(profile, approvers))]);
     save(d);
     localStorage.setItem(AUTH_KEY, id);
     emit();
@@ -169,6 +172,31 @@ export const demoBackend = {
   },
 
   // ---- profiles ----
+  async listPendingUsers() {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) return [];
+    return d.profiles.filter((p) => p.status === 'pending');
+  },
+  async approveUser(id) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can approve accounts.');
+    const p = d.profiles.find((x) => x.id === id);
+    Object.assign(p, { status: 'active', approved_by: u.id, approved_at: now() });
+    queueMail(d, approvedMessages(p, u));
+    save(d);
+    return p;
+  },
+  async denyUser(id) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can deny accounts.');
+    const p = d.profiles.find((x) => x.id === id);
+    Object.assign(p, { status: 'denied', approved_by: u.id, approved_at: now() });
+    save(d);
+    return p;
+  },
   async listProfiles() {
     const d = db();
     requireUser(d);

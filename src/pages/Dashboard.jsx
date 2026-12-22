@@ -4,6 +4,7 @@ import { backend } from '../lib/backend.js';
 import { useAuth } from '../App.jsx';
 import { sessionProgress, fmtDate, canStartSessions } from '../lib/util.js';
 import { IconButton } from '../components/Icon.jsx';
+import PendingApprovals from '../components/PendingApprovals.jsx';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -31,6 +32,7 @@ export default function Dashboard() {
         <h1>{staff ? 'FTEP Sessions' : 'My Field Training'}</h1>
         {canStartSessions(user) && <IconButton as={Link} to="/new" label="New FTEP session" className="primary" />}
       </div>
+      {staff && <PendingApprovals />}
       {err && <div className="alert error">{err}</div>}
       {!rows && !err && <p className="muted">Loading…</p>}
       {rows && rows.length === 0 && (

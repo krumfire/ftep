@@ -96,7 +96,9 @@ async function record(entry, actor) {
 // For each audited method: optional `pre` (runs first, its result is passed on as ctx) and
 // `log` (returns the audit entry once the call has succeeded).
 const AUDIT = {
-  signUp: { log: ([f]) => ({ action: 'account.registered', category: 'Account', summary: `Registered a new account (${f.email})` }) },
+  signUp: { log: ([f]) => ({ action: 'account.registered', category: 'Account', summary: `Registered a new account (${f.email}), waiting for approval` }) },
+  approveUser: { pre: ([id]) => profileById(id), log: ([id], r, p) => ({ action: 'user.approved', category: 'Users', target_id: id, summary: `Approved the account of ${p?.full_name || id} (${p?.email || ''})` }) },
+  denyUser: { pre: ([id]) => profileById(id), log: ([id], r, p) => ({ action: 'user.denied', category: 'Users', target_id: id, summary: `Denied the account request of ${p?.full_name || id} (${p?.email || ''})` }) },
   signIn: { log: () => ({ action: 'auth.sign_in', category: 'Sign-in', summary: 'Signed in' }) },
   createUser: {
     log: ([f], r) => ({

@@ -4,6 +4,12 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.11.0 (2026-12-21)
+
+- Accounts created online must be approved by an administrator or FTO before they can use the app; until then the person sees a “Waiting for approval” screen
+- Administrators and FTOs see “Accounts waiting for approval” with Approve and Deny on the Sessions page (and Admin › Users), and get an email when someone registers
+- The person gets an email when their account is approved; approvals and denials are recorded in the audit log
+
 ## 1.10.0 (2026-12-21)
 
 - New KFD FTEP app icon (FTEP monogram with the lone star and a KRUM FD bar) for home screens and the browser tab

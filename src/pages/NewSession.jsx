@@ -5,8 +5,9 @@ import { useAuth } from '../App.jsx';
 import { today } from '../lib/util.js';
 
 export function SessionFields({ f, setF, profiles: all }) {
-  // Deleted users can't be assigned, but keep whoever is already on this session in the list.
-  const profiles = all.filter((p) => !p.disabled || [f.trainee_id, f.fto1_id, f.fto2_id].includes(p.id));
+  // Deleted users and online sign-ups not yet approved can't be assigned, but keep whoever is
+  // already on this session in the list.
+  const profiles = all.filter((p) => (!p.disabled && (p.status || 'active') === 'active') || [f.trainee_id, f.fto1_id, f.fto2_id].includes(p.id));
   const staff = profiles.filter((p) => p.role === 'fto' || p.role === 'admin');
   const pick = (idKey, nameKey) => (e) => {
     const p = profiles.find((x) => x.id === e.target.value);

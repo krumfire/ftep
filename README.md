@@ -102,10 +102,14 @@ Notes:
 
 > GitHub Pages on a **private** repository requires a paid GitHub plan (Pro, Team or Enterprise). On a free plan, the repository must be public. The code contains no secrets, and all data lives in Firebase.
 
+### New accounts need approval
+
+People who register online start as trainees **waiting for approval**. Until an administrator or FTO approves them they only see a "Waiting for approval" screen, and the security rules block them from reading anything. Administrators and FTOs see **Accounts waiting for approval** at the top of the Sessions page (and on Admin > Users) with Approve and Deny buttons, and get an email when someone registers. The person gets an email when they're approved. Accounts an administrator creates on the Users page are active right away.
+
 ### 4. Create the first administrator
 
 1. Open the site and register your account.
-2. In the Firebase console go to Firestore > `profiles` > the document with your email, change `role` from `trainee` to `admin`, and save.
+2. In the Firebase console go to Firestore > `profiles` > the document with your email, change `role` from `trainee` to `admin` and `status` from `pending` to `active`, and save.
 3. Sign out and back in. You'll now see **Admin** and **Users** in the menu, and you can promote FTOs and other administrators from the app.
 
 ### Using it

@@ -31,6 +31,28 @@ Role: {{role}}
 
 Open the app: {{appUrl}}`,
   },
+  approval_request: {
+    subject: 'New account waiting for approval: {{userName}}',
+    html: wrap(`<p>{{userName}} registered for the FTEP app and is waiting for approval before they can use it.</p>
+<p><b>Email:</b> {{userEmail}}<br><b>Rank:</b> {{userRank}}<br><b>Employee ID #:</b> {{userId}}</p>
+<p>An administrator or FTO can approve or deny the account on the Sessions page.</p>
+${button('{{approveUrl}}', 'Review the request')}`),
+    text: `{{userName}} registered for the FTEP app and is waiting for approval.
+Email: {{userEmail}}
+Rank: {{userRank}}
+Employee ID #: {{userId}}
+
+An administrator or FTO can approve or deny it on the Sessions page: {{approveUrl}}`,
+  },
+  account_approved: {
+    subject: 'Your KFD FTEP account has been approved',
+    html: wrap(`<p>Hello {{name}},</p>
+<p>Your FTEP account was approved by {{approvedBy}}. You can now sign in with your email and password.</p>
+${button('{{appUrl}}', 'Open the FTEP app')}`),
+    text: `Hello {{name}},
+
+Your FTEP account was approved by {{approvedBy}}. You can now sign in: {{appUrl}}`,
+  },
   session_assigned: {
     subject: 'You have been added to an FTEP session: {{trainee}}',
     html: wrap(`<p>Hello {{name}},</p>
@@ -89,7 +111,7 @@ export function welcomeMessages(profile, { emailedReset, selfRegistered }) {
       email: profile.email,
       role: ROLE_NAMES[profile.role] || profile.role,
       passwordNote: selfRegistered
-        ? 'Sign in with the email and password you chose when you registered.'
+        ? 'An administrator or FTO needs to approve your account before you can use the app. You will get an email when it is approved; then sign in with the email and password you chose.'
         : withLink
           ? 'Use the button below to set your password, then sign in with your email and that password. The link expires in 1 hour; if it does, use “Forgot password?” on the sign-in page.'
         : emailedReset
@@ -134,6 +156,27 @@ export function sessionMessages(session, before, profiles, actor) {
     });
   }
   return out;
+}
+
+// To administrators and FTOs when someone registers online.
+export function approvalRequestMessages(profile, staff) {
+  const to = staff.map((a) => a.email).filter((e) => e && e !== profile.email);
+  if (!to.length) return [];
+  return [{
+    to: to.slice(0, 10),
+    template: 'approval_request',
+    data: {
+      userName: profile.full_name,
+      userEmail: profile.email,
+      userRank: profile.rank || '—',
+      userId: profile.employee_id || '—',
+      approveUrl: appUrl('/'),
+    },
+  }];
+}
+
+export function approvedMessages(profile, approver) {
+  return [{ to: [profile.email], template: 'account_approved', data: { name: profile.full_name, approvedBy: approver?.full_name || 'an administrator', appUrl: appUrl() } }];
 }
 
 export function firstLoginMessages(profile, admins, { selfRegistered }) {

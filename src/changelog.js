@@ -3,6 +3,15 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.11.0',
+    date: '2026-12-21',
+    changes: [
+      'Accounts created online must be approved by an administrator or FTO before they can use the app; until then the person sees a “Waiting for approval” screen',
+      'Administrators and FTOs see “Accounts waiting for approval” with Approve and Deny on the Sessions page (and Admin › Users), and get an email when someone registers',
+      'The person gets an email when their account is approved; approvals and denials are recorded in the audit log',
+    ],
+  },
+  {
     version: '1.10.0',
     date: '2026-12-21',
     changes: ['New KFD FTEP app icon (FTEP monogram with the lone star and a KRUM FD bar) for home screens and the browser tab'],

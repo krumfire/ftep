@@ -12,7 +12,7 @@ import {
 } from 'firebase/firestore';
 import { initialDocuments } from '../forms/definitions.js';
 import { uploadToCloudinary } from './cloudinary.js';
-import { sendEmails, sendPasswordEmail, requestPasswordReset, welcomeMessages, sessionMessages, firstLoginMessages } from './notify.js';
+import { sendEmails, sendPasswordEmail, requestPasswordReset, welcomeMessages, sessionMessages, firstLoginMessages, approvalRequestMessages, approvedMessages } from './notify.js';
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -74,6 +74,11 @@ async function sendWelcomeWithLink(profile, firebaseReset) {
   await firebaseReset(profile.email);
   await sendMail(welcomeMessages(profile, { emailedReset: true }));
 }
+// Active administrators and FTOs (who can approve new accounts).
+async function listApprovers() {
+  return (await getDocs(query(collection(fs, 'profiles'), where('role', 'in', ['admin', 'fto'])))).docs.map(withId)
+    .filter((p) => !p.disabled && (p.status || 'active') === 'active');
+}
 async function listAdmins() {
   return (await getDocs(query(collection(fs, 'profiles'), where('role', '==', 'admin')))).docs.map(withId).filter((p) => !p.disabled);
 }
@@ -117,16 +122,17 @@ export const firebaseBackend = {
   },
   signUp: wrap(async ({ email, password, full_name, rank, employee_id }) => {
     const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-    // New accounts are always trainees; an administrator promotes FTOs/admins in the Users page.
+    // Online sign-ups are trainees waiting for approval by an administrator or FTO.
+    // (Look up who to notify before the profile exists: once it does, a pending user can't read other profiles.)
+    const approvers = await listApprovers().catch(() => []);
     const profile = {
       email: email.trim().toLowerCase(), full_name, rank: rank || '', employee_id: employee_id || '', role: 'trainee',
-      created_at: nowIso(), first_login_at: nowIso(),
+      status: 'pending', created_at: nowIso(), first_login_at: nowIso(),
     };
     await setDoc(doc(fs, 'profiles', cred.user.uid), profile);
     profileCache = null;
-    const admins = await listAdmins().catch(() => []);
-    await sendMail([...welcomeMessages(profile, { selfRegistered: true }), ...firstLoginMessages(profile, admins, { selfRegistered: true })]);
-    return { needsConfirmation: false };
+    await sendMail([...welcomeMessages(profile, { selfRegistered: true }), ...approvalRequestMessages(profile, approvers)]);
+    return { needsConfirmation: false, pending: true };
   }),
   signIn: wrap(async ({ email, password }) => {
     const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
@@ -192,6 +198,28 @@ export const firebaseBackend = {
   }),
 
   // Re-sends the new-account email, with a link to set a new password.
+  // ---- approving online sign-ups (administrators and FTOs) ----
+  listPendingUsers: wrap(async () => {
+    const u = await requireUser();
+    if (!isStaff(u)) return [];
+    return (await getDocs(query(collection(fs, 'profiles'), where('status', '==', 'pending')))).docs.map(withId)
+      .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+  }),
+  approveUser: wrap(async (id) => {
+    const u = await requireUser();
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can approve accounts.');
+    await updateDoc(doc(fs, 'profiles', id), { status: 'active', approved_by: u.id, approved_at: nowIso() });
+    const p = withId(await getDoc(doc(fs, 'profiles', id)));
+    await sendMail(approvedMessages(p, u));
+    return p;
+  }),
+  denyUser: wrap(async (id) => {
+    const u = await requireUser();
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can deny accounts.');
+    await updateDoc(doc(fs, 'profiles', id), { status: 'denied', approved_by: u.id, approved_at: nowIso() });
+    return withId(await getDoc(doc(fs, 'profiles', id)));
+  }),
+
   resendWelcome: wrap(async (id) => {
     const u = await requireUser();
     if (u.role !== 'admin') throw new Error('Only administrators can send account emails.');

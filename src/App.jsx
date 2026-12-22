@@ -15,6 +15,7 @@ import AdminLayout from './pages/AdminLayout.jsx';
 import WhatsNew from './pages/WhatsNew.jsx';
 import { canStartSessions } from './lib/util.js';
 import { APP_VERSION } from './version.js';
+import Pending from './pages/Pending.jsx';
 import Icon from './components/Icon.jsx';
 
 const AuthCtx = createContext(null);
@@ -33,7 +34,7 @@ function Header() {
           <small>Paramedic FTEP</small>
         </span>
       </Link>
-      {user && (
+      {user && (user.status || 'active') === 'active' && (
         <>
           <button className="menu-btn" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
           <nav className={open ? 'open' : ''} onClick={() => setOpen(false)}>
@@ -78,6 +79,12 @@ export default function App() {
           </div>
         )}
         <main>
+          {user && (user.status === 'pending' || user.status === 'denied') ? (
+            <Routes>
+              <Route path="/whats-new" element={<WhatsNew />} />
+              <Route path="*" element={<Pending />} />
+            </Routes>
+          ) : (
           <Routes>
             <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
             <Route path="/register" element={user ? <Navigate to="/" /> : <Register />} />
@@ -99,6 +106,7 @@ export default function App() {
             <Route path="/whats-new" element={<WhatsNew />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
+          )}
         </main>
         <footer className="app-foot no-print">
           Krum Fire Department FTEP · <Link to="/whats-new">Version {APP_VERSION}</Link>

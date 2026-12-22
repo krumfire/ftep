@@ -8,9 +8,11 @@ service cloud.firestore {
     function uid() { return request.auth.uid; }
     function hasProfile() { return exists(/databases/$(database)/documents/profiles/$(request.auth.uid)); }
     function me() { return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data; }
-    // Signed in and not a deleted (disabled) user.
+    // Signed in, not a deleted (disabled) user, and not an online sign-up still waiting for
+    // approval (or denied). Profiles without a status are active.
     function signedIn() {
-      return request.auth != null && (!hasProfile() || me().get('disabled', false) != true);
+      return request.auth != null && (!hasProfile()
+        || (me().get('disabled', false) != true && me().get('status', 'active') == 'active'));
     }
     function role() { return hasProfile() ? me().role : 'none'; }
     function isAdmin() { return signedIn() && role() == 'admin'; }
@@ -27,14 +29,21 @@ service cloud.firestore {
       // Everyone signed in can read profiles; a deleted user can still read their own
       // (so the app can tell them their account was deleted).
       allow read: if signedIn() || (request.auth != null && userId == request.auth.uid);
-      // Anyone may create their own profile, but only as a trainee.
+      // Anyone may create their own profile, but only as a trainee waiting for approval.
       // Administrators may create a profile for someone else with any role.
-      allow create: if (signedIn() && userId == uid() && request.resource.data.role == 'trainee') || isAdmin();
-      // Users may edit their own name/rank/ID, never their role. Admins may edit anything.
+      allow create: if (signedIn() && userId == uid() && request.resource.data.role == 'trainee'
+                        && request.resource.data.status == 'pending') || isAdmin();
+      // Users may edit their own name/rank/ID, never their role or status. Admins may edit anything.
+      // FTOs may approve or deny an account that is waiting for approval, and change nothing else.
       allow update: if isAdmin()
         || (signedIn() && userId == uid() && unchanged('role') && unchanged('email')
             && unchanged('disabled') && unchanged('deleted_at') && unchanged('deleted_by')
-            && unchanged('can_create_sessions'));
+            && unchanged('can_create_sessions') && unchanged('status')
+            && unchanged('approved_by') && unchanged('approved_at'))
+        || (isStaff() && resource.data.get('status', 'active') == 'pending'
+            && request.resource.data.status in ['active', 'denied']
+            && request.resource.data.approved_by == uid()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approved_by', 'approved_at']));
       allow delete: if isAdmin();
     }
 
@@ -61,7 +70,9 @@ service cloud.firestore {
 
     // ---- audit trail: anyone signed in records their own actions; only admins read; never changed ----
     match /audit/{entryId} {
-      allow create: if signedIn() && request.resource.data.actor_id == uid();
+      // Any signed-in account (including one waiting for approval) may log its own actions.
+      allow create: if request.auth != null && (!hasProfile() || me().get('disabled', false) != true)
+                    && request.resource.data.actor_id == uid();
       allow read: if isAdmin();
       allow update, delete: if false;
     }

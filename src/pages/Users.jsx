@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { backend } from '../lib/backend.js';
 import { useAuth } from '../App.jsx';
+import PendingApprovals from '../components/PendingApprovals.jsx';
 import { ROLES } from '../forms/definitions.js';
 import Icon, { IconButton, MoreMenu } from '../components/Icon.jsx';
 
@@ -16,6 +17,14 @@ export default function Users() {
   useEffect(() => {
     load();
   }, []);
+
+  const approve = async (p) => {
+    setErr('');
+    try {
+      await backend.approveUser(p.id);
+      await load();
+    } catch (e) { setErr(e.message); }
+  };
 
   const setCanCreate = async (p, allowed) => {
     setErr('');
@@ -213,6 +222,7 @@ export default function Users() {
           </div>
         </form>
       )}
+      <PendingApprovals onChange={load} />
       <div className="row gap wrap mt">
         <input placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} className="grow" />
         <label className="check"><input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> Show deleted users</label>
@@ -224,7 +234,7 @@ export default function Users() {
             {shown.length === 0 && <tr><td colSpan={7} className="muted">{showDeleted ? 'No deleted users.' : 'No users match.'}</td></tr>}
             {shown.map((p) => (
               <tr key={p.id}>
-                <td data-label="Name"><b>{p.full_name}</b></td>
+                <td data-label="Name"><b>{p.full_name}</b>{p.status === 'pending' && <span className="badge warn">Waiting for approval</span>}{p.status === 'denied' && <span className="badge muted-badge">Denied</span>}</td>
                 <td data-label="Email">{p.email}</td>
                 <td data-label="Rank">{p.rank}</td>
                 <td data-label="ID #">{p.employee_id}</td>
@@ -249,6 +259,7 @@ export default function Users() {
                     <MoreMenu
                       label={`Actions for ${p.full_name}`}
                       items={[
+                        p.status === 'denied' && { icon: 'check', label: 'Approve account', onClick: () => approve(p) },
                         { icon: 'edit', label: 'Edit user', onClick: () => startEdit(p) },
                         { icon: 'mail', label: 'Resend account email', onClick: () => resend(p) },
                         p.id !== user.id && { icon: 'trash', label: 'Delete user', onClick: () => remove(p), danger: true },

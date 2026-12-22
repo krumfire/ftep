@@ -337,3 +337,12 @@ textarea { resize: vertical; }
 
 /* Space around "Add attempt" between the airway table and Comments */
 .add-row { margin: 0.75rem 0 1.25rem; }
+
+/* Accounts waiting for approval */
+.pending-box { border-left: 4px solid var(--gold, #f2b01e); margin-bottom: 1rem; }
+.pending-box .section-head { margin: 0 0 0.25rem; display: flex; align-items: center; gap: 0.5rem; }
+.count-badge { background: var(--red, #d71920); color: #fff; border-radius: 99px; font-size: 0.8rem; padding: 0.05rem 0.55rem; }
+.pending-list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.pending-list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+td[data-label="Name"] .badge { margin-left: 0.5rem; text-transform: none; }
+.muted-badge { background: #eceef4; color: var(--muted); }
