@@ -3,6 +3,12 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.13.2',
+    date: '2026-12-22',
+    fixes: true,
+    changes: ['Admin › FTEP Sessions: actions are now just View (eye) and Print icons, and the table fits without a side scroll bar'],
+  },
+  {
     version: '1.13.1',
     date: '2026-12-22',
     fixes: true,

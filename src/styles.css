@@ -403,3 +403,15 @@ select.auto-width { width: auto; }
 /* Signatures are dark ink on a transparent image: give them a white card in dark mode */
 :root[data-theme='dark'] .sig-img { background: #fff; border-radius: 4px; padding: 2px 4px; }
 .topbar-right { display: flex; align-items: center; gap: 0.4rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Admin > FTEP Sessions table: compact so every column fits without a scroll bar */
+@media (min-width: 761px) {
+  .admin-tbl th, .admin-tbl td { padding-left: 0.45rem; padding-right: 0.45rem; font-size: 0.88rem; }
+  .admin-tbl th { font-size: 0.7rem; }
+  .admin-tbl .small-bar { width: 56px; }
+  .admin-tbl td[data-label="Actions"] .row { gap: 0.3rem; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .admin-tbl .col-started { display: none; }
+  .admin-tbl td[data-label="Trainee"] .muted { overflow-wrap: anywhere; }
+}

@@ -4,6 +4,10 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.13.2 (2026-12-22) - Fixes
+
+- Admin › FTEP Sessions: actions are now just View (eye) and Print icons, and the table fits without a side scroll bar
+
 ## 1.13.1 (2026-12-22) - Fixes
 
 - The theme button in the header is now the same height as Sign out

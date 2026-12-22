@@ -101,8 +101,8 @@ export default function Admin() {
           <table className="tbl stack admin-tbl">
             <thead>
               <tr>
-                <th>Trainee</th><th>FTO(s)</th><th>Status</th><th>Started</th><th>Progress</th><th>Objectives</th><th>Tasks</th>
-                <th>Airways</th><th>Run evals</th><th>Megacodes</th><th>Essay</th><th>Completion</th><th className="no-print">Actions</th>
+                <th>Trainee</th><th>FTO(s)</th><th>Status</th><th className="col-started">Started</th><th>Progress</th><th>Objectives</th><th>Tasks</th>
+                <th>Airways</th><th>Run evals</th><th>Megacodes</th><th>Essay</th><th>Completion</th><th className="no-print"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -112,7 +112,7 @@ export default function Admin() {
                   <td data-label="Trainee"><Link to={`/s/${s.id}`}><b>{s.trainee_name}</b></Link><div className="muted small">{s.level}</div></td>
                   <td data-label="FTO(s)">{[s.fto1_name, s.fto2_name].filter(Boolean).join(', ') || '—'}</td>
                   <td data-label="Status"><span className={`badge ${s.status === 'complete' ? 'ok' : ''}`}>{s.status}</span></td>
-                  <td className="hide-mobile" data-label="Started">{s.start_date || '—'}</td>
+                  <td className="hide-mobile col-started" data-label="Started">{s.start_date || '—'}</td>
                   <td data-label="Progress"><div className="progress small-bar"><div style={{ width: `${p.percent}%` }} /></div>{p.percent}%</td>
                   <td className="hide-mobile" data-label="Objectives">{p.workbook}</td>
                   <td className="hide-mobile" data-label="Tasks">{p.tasks}</td>
@@ -123,8 +123,8 @@ export default function Admin() {
                   <td className="hide-mobile" data-label="Completion">{p.completion}</td>
                   <td data-label="Actions" className="no-print">
                     <div className="row gap nowrap-row">
-                      <IconButton as={Link} to={`/s/${s.id}`} icon="eye" label="View" className="small" compact />
-                      <IconButton as={Link} to={`/s/${s.id}/print`} icon="print" label="Print" className="small" compact />
+                      <IconButton as={Link} to={`/s/${s.id}`} icon="eye" label="View session" className="small icon-only" />
+                      <IconButton as={Link} to={`/s/${s.id}/print`} icon="print" label="Print book" className="small icon-only" />
                     </div>
                   </td>
                 </tr>
