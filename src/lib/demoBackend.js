@@ -361,6 +361,46 @@ export const demoBackend = {
     return d.outbox || [];
   },
 
+  // ---- shared documents library ----
+  async listLibrary() {
+    const d = db();
+    requireUser(d);
+    return [...(d.library || [])].sort((a, b) => (b.uploaded_at || '').localeCompare(a.uploaded_at || ''));
+  },
+  async addLibraryItem({ title, category, description, file, url }) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can add documents.');
+    let info = { path: url, name: '', size: 0, type: 'link' };
+    if (file) info = await demoBackend.uploadFile('library', file);
+    const item = {
+      id: uid(), title: title.trim(), category: (category || '').trim() || 'General', description: (description || '').trim(),
+      path: info.path, file_name: info.name || '', size: info.size || 0, type: info.type || '',
+      uploaded_by: u.id, uploaded_by_name: u.full_name || '', uploaded_at: now(),
+    };
+    const d2 = db();
+    d2.library = [...(d2.library || []), item];
+    save(d2);
+    return item;
+  },
+  async updateLibraryItem(id, patch) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can change documents.');
+    const it = (d.library || []).find((x) => x.id === id);
+    for (const k of ['title', 'category', 'description']) if (k in patch) it[k] = String(patch[k] || '').trim();
+    Object.assign(it, { updated_by: u.id, updated_at: now() });
+    save(d);
+    return it;
+  },
+  async deleteLibraryItem(id) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can delete documents.');
+    d.library = (d.library || []).filter((x) => x.id !== id);
+    save(d);
+  },
+
   // ---- files ----
   async uploadFile(sessionId, file) {
     const d = db();

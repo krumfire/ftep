@@ -388,6 +388,41 @@ export const firebaseBackend = {
   }),
 
   // ---- files ----
+  // ---- shared documents library (everyone reads; administrators and FTOs add/change) ----
+  listLibrary: wrap(async () => {
+    await requireUser();
+    return (await getDocs(collection(fs, 'library'))).docs.map(withId)
+      .sort((a, b) => (b.uploaded_at || '').localeCompare(a.uploaded_at || ''));
+  }),
+  addLibraryItem: wrap(async ({ title, category, description, file, url }) => {
+    const u = await requireUser();
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can add documents.');
+    let info = { path: url, name: '', size: 0, type: 'link' };
+    if (file) info = await uploadToCloudinary(file, 'ftep/library');
+    const item = {
+      title: title.trim(), category: (category || '').trim() || 'General', description: (description || '').trim(),
+      path: info.path, file_name: info.name || '', size: info.size || 0, type: info.type || '', public_id: info.public_id || null,
+      uploaded_by: u.id, uploaded_by_name: u.full_name || '', uploaded_at: nowIso(),
+    };
+    const ref = await addDoc(collection(fs, 'library'), item);
+    return { id: ref.id, ...item };
+  }),
+  updateLibraryItem: wrap(async (id, patch) => {
+    const u = await requireUser();
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can change documents.');
+    const clean = {};
+    for (const k of ['title', 'category', 'description']) if (k in patch) clean[k] = String(patch[k] || '').trim();
+    clean.updated_by = u.id;
+    clean.updated_at = nowIso();
+    await updateDoc(doc(fs, 'library', id), clean);
+    return withId(await getDoc(doc(fs, 'library', id)));
+  }),
+  deleteLibraryItem: wrap(async (id) => {
+    const u = await requireUser();
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can delete documents.');
+    await deleteDoc(doc(fs, 'library', id));
+  }),
+
   uploadFile: wrap(async (sessionId, file) => {
     await requireUser();
     return uploadToCloudinary(file, `ftep/${sessionId}`);

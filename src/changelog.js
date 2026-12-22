@@ -3,6 +3,14 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.12.0',
+    date: '2026-12-21',
+    changes: [
+      'New Documents section in the menu: everyone can open protocols, policies, forms and other reference material, organized by category with search',
+      'Administrators and FTOs can upload files (up to 10 MB) or add links, and edit or delete them; changes are recorded in the audit log',
+    ],
+  },
+  {
     version: '1.11.0',
     date: '2026-12-21',
     changes: [

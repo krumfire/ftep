@@ -68,6 +68,14 @@ service cloud.firestore {
       allow delete: if isStaff() && (resource.data.locked != true || isAdmin());
     }
 
+    // ---- shared documents library: everyone signed in reads; administrators and FTOs manage ----
+    match /library/{itemId} {
+      allow read: if signedIn();
+      allow create: if isStaff() && request.resource.data.uploaded_by == uid();
+      allow update: if isStaff() && unchanged('uploaded_by') && unchanged('path');
+      allow delete: if isStaff();
+    }
+
     // ---- audit trail: anyone signed in records their own actions; only admins read; never changed ----
     match /audit/{entryId} {
       // Any signed-in account (including one waiting for approval) may log its own actions.

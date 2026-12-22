@@ -16,6 +16,7 @@ import WhatsNew from './pages/WhatsNew.jsx';
 import { canStartSessions } from './lib/util.js';
 import { APP_VERSION } from './version.js';
 import Pending from './pages/Pending.jsx';
+import Library from './pages/Library.jsx';
 import Icon from './components/Icon.jsx';
 
 const AuthCtx = createContext(null);
@@ -39,6 +40,7 @@ function Header() {
           <button className="menu-btn" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
           <nav className={open ? 'open' : ''} onClick={() => setOpen(false)}>
             <NavLink to="/" end>Sessions</NavLink>
+            <NavLink to="/documents">Documents</NavLink>
             {user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
             <NavLink to="/profile">{user.full_name?.split(' ')[0] || 'Profile'}</NavLink>
             <button className="btn ghost small" onClick={async () => { await signOut(); nav('/login'); }}><Icon name="logout" size={16} /> Sign out</button>
@@ -102,6 +104,7 @@ export default function App() {
             </Route>
             <Route path="/users" element={<Navigate to="/admin/users" replace />} />
             <Route path="/audit" element={<Navigate to="/admin/audit" replace />} />
+            <Route path="/documents" element={<Protected><Library /></Protected>} />
             <Route path="/profile" element={<Protected><Profile /></Protected>} />
             <Route path="/whats-new" element={<WhatsNew />} />
             <Route path="*" element={<Navigate to="/" />} />

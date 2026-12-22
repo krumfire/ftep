@@ -195,6 +195,20 @@ const AUDIT = {
       summary: `Removed ${sig?.signer_name || 'a'}'s signature (${sig?.slot || ''}) from ${doc ? docTitle(doc) : 'a form'}; form unlocked`,
     }),
   },
+  addLibraryItem: {
+    log: ([f], r) => ({ action: 'library.added', category: 'Documents', target_id: r?.id, summary: `Added document "${f.title}"${f.file ? ` (${f.file.name})` : ' (link)'}`, details: `Category: ${r?.category || ''}` }),
+  },
+  updateLibraryItem: {
+    pre: ([id]) => base.listLibrary().then((l) => l.find((x) => x.id === id)).catch(() => null),
+    log: ([id, patch], r, before) => {
+      const changes = Object.keys(patch).filter((k) => (before?.[k] || '') !== (patch[k] || '')).map((k) => `${k}: ${short(before?.[k])} → ${short(patch[k])}`);
+      return { action: 'library.updated', category: 'Documents', target_id: id, summary: `Updated document "${r?.title || before?.title || id}"`, details: changes.join('; ') };
+    },
+  },
+  deleteLibraryItem: {
+    pre: ([id]) => base.listLibrary().then((l) => l.find((x) => x.id === id)).catch(() => null),
+    log: ([id], r, before) => ({ action: 'library.deleted', category: 'Documents', target_id: id, summary: `Deleted document "${before?.title || id}"` }),
+  },
   uploadFile: {
     log: ([sid, file]) => ({ action: 'file.uploaded', category: 'Files', session_id: sid, summary: `Uploaded file "${file.name}"` }),
   },

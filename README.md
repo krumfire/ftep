@@ -102,6 +102,12 @@ Notes:
 
 > GitHub Pages on a **private** repository requires a paid GitHub plan (Pro, Team or Enterprise). On a free plan, the repository must be public. The code contains no secrets, and all data lives in Firebase.
 
+### Documents
+
+The **Documents** page (in the menu) holds protocols, policies, forms and other reference material. Everyone signed in can open them; administrators and FTOs can upload files (up to 10 MB, stored in Cloudinary under `ftep/library`) or add links, and edit or delete them.
+
+Cloudinary blocks PDF and ZIP delivery on new accounts by default. If an uploaded PDF won't open, go to Cloudinary **Settings > Security** and turn on **Allow delivery of PDF and ZIP files**.
+
 ### New accounts need approval
 
 People who register online start as trainees **waiting for approval**. Until an administrator or FTO approves them they only see a "Waiting for approval" screen, and the security rules block them from reading anything. Administrators and FTOs see **Accounts waiting for approval** at the top of the Sessions page (and on Admin > Users) with Approve and Deny buttons, and get an email when someone registers. The person gets an email when they're approved. Accounts an administrator creates on the Users page are active right away.

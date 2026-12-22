@@ -346,3 +346,14 @@ textarea { resize: vertical; }
 .pending-list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
 td[data-label="Name"] .badge { margin-left: 0.5rem; text-transform: none; }
 .muted-badge { background: #eceef4; color: var(--muted); }
+
+/* Documents library */
+.library-list li { display: flex; align-items: center; gap: 0.25rem; padding-right: 0.5rem; }
+.lib-open { flex: 1; display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem 1rem; background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; min-width: 0; }
+.lib-open:hover { background: #f8f9fc; }
+.lib-open .grow { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.lib-open b { overflow-wrap: anywhere; }
+.lib-icon { flex: none; width: 36px; height: 36px; border-radius: 8px; background: #eceef4; color: var(--navy); display: grid; place-items: center; }
+.lib-desc { font-size: 0.9rem; }
+.mb { margin-bottom: 0.75rem; }
+select.auto-width { width: auto; }

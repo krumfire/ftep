@@ -4,6 +4,11 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.12.0 (2026-12-21)
+
+- New Documents section in the menu: everyone can open protocols, policies, forms and other reference material, organized by category with search
+- Administrators and FTOs can upload files (up to 10 MB) or add links, and edit or delete them; changes are recorded in the audit log
+
 ## 1.11.0 (2026-12-21)
 
 - Accounts created online must be approved by an administrator or FTO before they can use the app; until then the person sees a “Waiting for approval” screen
