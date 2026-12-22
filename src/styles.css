@@ -398,7 +398,7 @@ select.auto-width { width: auto; }
 }
 :root[data-theme='dark'] .btn.primary { background: var(--red); color: #fff; }
 :root[data-theme='dark'] .count-badge { color: #fff; }
-.theme-btn { background: none; border: 1px solid rgba(255, 255, 255, 0.35); color: #fff; border-radius: 8px; width: 36px; height: 36px; display: inline-grid; place-items: center; cursor: pointer; flex: none; }
+.theme-btn { background: none; border: 1px solid rgba(255, 255, 255, 0.4); padding: 0; color: #fff; border-radius: 8px; width: 32px; height: 32px; display: inline-grid; place-items: center; cursor: pointer; flex: none; }
 .theme-btn:hover { background: rgba(255, 255, 255, 0.14); }
 /* Signatures are dark ink on a transparent image: give them a white card in dark mode */
 :root[data-theme='dark'] .sig-img { background: #fff; border-radius: 4px; padding: 2px 4px; }

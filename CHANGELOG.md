@@ -4,6 +4,10 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.13.1 (2026-12-22) - Fixes
+
+- The theme button in the header is now the same height as Sign out
+
 ## 1.13.0 (2026-12-22)
 
 - Dark mode: the button at the top right switches between Automatic (matches your phone or computer), Light and Dark. Your choice is remembered on each device

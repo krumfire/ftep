@@ -3,6 +3,12 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.13.1',
+    date: '2026-12-22',
+    fixes: true,
+    changes: ['The theme button in the header is now the same height as Sign out'],
+  },
+  {
     version: '1.13.0',
     date: '2026-12-22',
     changes: [
