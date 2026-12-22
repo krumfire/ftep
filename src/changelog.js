@@ -3,6 +3,14 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.13.0',
+    date: '2026-12-22',
+    changes: [
+      'Dark mode: the button at the top right switches between Automatic (matches your phone or computer), Light and Dark. Your choice is remembered on each device',
+      'Printouts are always light, and signatures stay readable in dark mode',
+    ],
+  },
+  {
     version: '1.12.0',
     date: '2026-12-21',
     changes: [

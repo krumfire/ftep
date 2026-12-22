@@ -4,6 +4,11 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.13.0 (2026-12-22)
+
+- Dark mode: the button at the top right switches between Automatic (matches your phone or computer), Light and Dark. Your choice is remembered on each device
+- Printouts are always light, and signatures stay readable in dark mode
+
 ## 1.12.0 (2026-12-21)
 
 - New Documents section in the menu: everyone can open protocols, policies, forms and other reference material, organized by category with search

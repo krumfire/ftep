@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#24215c" />
+    <script>
+      // Apply the saved Light/Dark/Auto theme before the page draws (see src/lib/theme.js).
+      (function () {
+        try {
+          var c = localStorage.getItem('kfd-ftep-theme') || 'auto';
+          var d = c === 'dark' || (c === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = d ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />

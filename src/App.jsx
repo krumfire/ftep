@@ -17,10 +17,30 @@ import { canStartSessions } from './lib/util.js';
 import { APP_VERSION } from './version.js';
 import Pending from './pages/Pending.jsx';
 import Library from './pages/Library.jsx';
+import { THEMES, THEME_LABELS, getThemeChoice, setThemeChoice, applyTheme } from './lib/theme.js';
 import Icon from './components/Icon.jsx';
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
+
+// Cycles Automatic -> Light -> Dark. Saved on this device.
+function ThemeButton() {
+  const [choice, setChoice] = useState(getThemeChoice);
+  useEffect(() => { applyTheme(choice); }, [choice]);
+  const next = THEMES[(THEMES.indexOf(choice) + 1) % THEMES.length];
+  const icon = choice === 'auto' ? 'auto' : choice === 'dark' ? 'moon' : 'sun';
+  return (
+    <button
+      type="button"
+      className="theme-btn"
+      title={`Theme: ${THEME_LABELS[choice]}. Click for ${THEME_LABELS[next]}.`}
+      aria-label={`Theme: ${THEME_LABELS[choice]}. Switch to ${THEME_LABELS[next]}`}
+      onClick={() => { setThemeChoice(next); setChoice(next); }}
+    >
+      <Icon name={icon} size={18} />
+    </button>
+  );
+}
 
 function Header() {
   const { user, signOut } = useAuth();
@@ -35,9 +55,8 @@ function Header() {
           <small>Paramedic FTEP</small>
         </span>
       </Link>
-      {user && (user.status || 'active') === 'active' && (
-        <>
-          <button className="menu-btn" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
+      <div className="topbar-right">
+        {user && (user.status || 'active') === 'active' && (
           <nav className={open ? 'open' : ''} onClick={() => setOpen(false)}>
             <NavLink to="/" end>Sessions</NavLink>
             <NavLink to="/documents">Documents</NavLink>
@@ -45,8 +64,12 @@ function Header() {
             <NavLink to="/profile">{user.full_name?.split(' ')[0] || 'Profile'}</NavLink>
             <button className="btn ghost small" onClick={async () => { await signOut(); nav('/login'); }}><Icon name="logout" size={16} /> Sign out</button>
           </nav>
-        </>
-      )}
+        )}
+        <ThemeButton />
+        {user && (user.status || 'active') === 'active' && (
+          <button className="menu-btn" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
+        )}
+      </div>
     </header>
   );
 }

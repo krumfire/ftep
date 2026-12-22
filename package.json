@@ -1,6 +1,6 @@
 {
   "name": "kfd-ftep",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "Krum Fire Department Paramedic FTEP: evaluations, check-offs and signatures",
   "scripts": {
     "dev": "vite",
