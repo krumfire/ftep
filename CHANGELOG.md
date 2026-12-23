@@ -4,6 +4,10 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.14.1 (2026-12-23)
+
+- Scenario checkoffs: protocol links open in a separate pop-up window (reused for every link) instead of a new browser tab
+
 ## 1.14.0 (2026-12-23)
 
 - Scenario Checkoffs on each session (administrators and FTOs only): “Add scenario checkoff” draws one random cardiac, respiratory, pediatric and trauma scenario from the KFD Sim Monitor

@@ -3,6 +3,11 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.14.1',
+    date: '2026-12-23',
+    changes: ['Scenario checkoffs: protocol links open in a separate pop-up window (reused for every link) instead of a new browser tab'],
+  },
+  {
     version: '1.14.0',
     date: '2026-12-23',
     changes: [

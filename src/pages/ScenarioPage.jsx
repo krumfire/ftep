@@ -13,10 +13,21 @@ export const RESULT_BADGE = {
   incomplete: { cls: '', label: 'In progress' },
 };
 
+// Open protocol pages in one reusable pop-up window beside the checkoff, not a new browser tab.
+// Phones and tablets have no pop-up windows, so there the browser opens it as usual.
+function openProtocol(e) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+  const w = Math.min(900, Math.round(window.screen.availWidth * 0.45));
+  const h = Math.round(window.screen.availHeight * 0.9);
+  const left = (window.screenX || 0) + Math.max(0, window.outerWidth - w);
+  const win = window.open(e.currentTarget.href, 'kfd-protocols', `popup=yes,width=${w},height=${h},left=${left},top=${window.screenY || 0}`);
+  if (win) { e.preventDefault(); win.focus(); }
+}
+
 const PageLinks = ({ pages, titles }) => (
   <span className="proto-links">
     {pages.map((n) => (
-      <a key={n} href={protocolUrl(n)} target="_blank" rel="noopener noreferrer" title={titles?.[n] || `Protocol page ${n}`}>p{n}</a>
+      <a key={n} href={protocolUrl(n)} target="kfd-protocols" onClick={openProtocol} title={titles?.[n] || `Protocol page ${n}`}>p{n}</a>
     ))}
   </span>
 );
@@ -36,7 +47,7 @@ export function ScenarioSheet({ check, editable, results, setResult }) {
       <p className="small">
         <b>KFD 2026 protocols:</b>{' '}
         {refs.map((n, i) => (
-          <span key={n}>{i ? ' · ' : ''}<a href={protocolUrl(n)} target="_blank" rel="noopener noreferrer">p{n}</a>{check.protocol_titles?.[n] ? ` ${check.protocol_titles[n]}` : ''}</span>
+          <span key={n}>{i ? ' · ' : ''}<a href={protocolUrl(n)} target="kfd-protocols" onClick={openProtocol}>p{n}</a>{check.protocol_titles?.[n] ? ` ${check.protocol_titles[n]}` : ''}</span>
         ))}
       </p>
 
