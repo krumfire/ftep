@@ -4,6 +4,13 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.14.0 (2026-12-23)
+
+- Scenario Checkoffs on each session (administrators and FTOs only): “Add scenario checkoff” draws one random cardiac, respiratory, pediatric and trauma scenario from the KFD Sim Monitor
+- Each scenario has pass/fail benchmarks built from its KFD 2026 protocol treatments, critical errors and transport, with links to the protocol pages; any failed critical benchmark fails the scenario
+- Scenario details (dispatch, history, patient states, debrief questions), evaluator comments and signature; signed checkoffs lock and print with the FTEP book for staff
+- Trainees cannot see scenario checkoffs, and the security rules block them
+
 ## 1.13.2 (2026-12-22) - Fixes
 
 - Admin › FTEP Sessions: actions are now just View (eye) and Print icons, and the table fits without a side scroll bar

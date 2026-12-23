@@ -1,6 +1,7 @@
 // Demo backend: stores everything in this browser's localStorage.
 // For trying the app only. Data never leaves the device and is NOT secure.
 import { initialDocuments } from '../forms/definitions.js';
+import { drawScenarios } from '../scenarios/index.js';
 import { welcomeMessages, sessionMessages, firstLoginMessages, approvalRequestMessages, approvedMessages, renderText } from './notify.js';
 
 const KEY = 'kfd-ftep-demo-v1';
@@ -259,6 +260,90 @@ export const demoBackend = {
     d.sessions = d.sessions.filter((x) => x.id !== id);
     d.documents = d.documents.filter((x) => x.session_id !== id);
     d.signatures = d.signatures.filter((x) => !docIds.includes(x.document_id));
+    d.scenario_checks = (d.scenario_checks || []).filter((x) => x.session_id !== id);
+    save(d);
+  },
+
+  // ---- scenario checkoffs (administrators and FTOs only) ----
+  async listScenarioChecks(sessionId) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) return [];
+    return (d.scenario_checks || []).filter((x) => x.session_id === sessionId);
+  },
+  async getScenarioCheck(id) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) throw new Error('Scenario checkoffs are only available to administrators and FTOs.');
+    const c = (d.scenario_checks || []).find((x) => x.id === id);
+    if (!c) throw new Error('Scenario checkoff not found.');
+    return c;
+  },
+  async addScenarioChecks(sessionId) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can add scenario checkoffs.');
+    const s = d.sessions.find((x) => x.id === sessionId);
+    const prior = (d.scenario_checks || []).filter((x) => x.trainee_id === s.trainee_id).map((x) => x.scenario?.id);
+    const drawn = await drawScenarios(undefined, prior);
+    const at = now();
+    const created = drawn.map((x, i) => ({
+      id: uid(), ...x, order: i, session_id: sessionId, trainee_id: s.trainee_id, trainee_name: s.trainee_name || '',
+      results: {}, comments: '', date: at.slice(0, 10), evaluator_id: u.id, evaluator_name: u.full_name || '',
+      locked: false, signature: null, created_by: u.id, created_at: at, updated_at: at,
+    }));
+    const d2 = db();
+    d2.scenario_checks = [...(d2.scenario_checks || []), ...created];
+    save(d2);
+    return created;
+  },
+  async redrawScenarioCheck(id) {
+    const d = db();
+    requireUser(d);
+    const c = (d.scenario_checks || []).find((x) => x.id === id);
+    if (c.locked || Object.keys(c.results || {}).length) throw new Error('This scenario has already been graded, so it cannot be redrawn.');
+    const prior = d.scenario_checks.filter((x) => x.trainee_id === c.trainee_id).map((x) => x.scenario?.id);
+    const [x] = await drawScenarios([c.category], prior);
+    const d2 = db();
+    const c2 = d2.scenario_checks.find((y) => y.id === id);
+    Object.assign(c2, x, { results: {}, updated_at: now() });
+    save(d2);
+    return c2;
+  },
+  async updateScenarioCheck(id, patch) {
+    const d = db();
+    const u = requireUser(d);
+    const c = (d.scenario_checks || []).find((x) => x.id === id);
+    if (c.locked && u.role !== 'admin') throw new Error('This checkoff is signed and locked.');
+    for (const k of ['results', 'comments', 'date', 'evaluator_name']) if (k in patch) c[k] = patch[k];
+    c.updated_at = now();
+    save(d);
+    return c;
+  },
+  async signScenarioCheck(id, image) {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) throw new Error('Only an FTO or administrator can sign a scenario checkoff.');
+    const c = d.scenario_checks.find((x) => x.id === id);
+    Object.assign(c, { locked: true, updated_at: now(), signature: { image, signer_id: u.id, signer_name: u.full_name, signer_rank: u.rank || '', signer_employee_id: u.employee_id || '', signer_role: u.role, signed_at: now() } });
+    save(d);
+    return c;
+  },
+  async unlockScenarioCheck(id) {
+    const d = db();
+    const u = requireUser(d);
+    if (u.role !== 'admin') throw new Error('Only an administrator can unlock a signed scenario checkoff.');
+    const c = d.scenario_checks.find((x) => x.id === id);
+    Object.assign(c, { locked: false, signature: null, updated_at: now() });
+    save(d);
+    return c;
+  },
+  async deleteScenarioCheck(id) {
+    const d = db();
+    const u = requireUser(d);
+    const c = (d.scenario_checks || []).find((x) => x.id === id);
+    if (c?.locked && u.role !== 'admin') throw new Error('Only an administrator can delete a signed checkoff.');
+    d.scenario_checks = d.scenario_checks.filter((x) => x.id !== id);
     save(d);
   },
 

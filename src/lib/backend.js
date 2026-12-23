@@ -195,6 +195,35 @@ const AUDIT = {
       summary: `Removed ${sig?.signer_name || 'a'}'s signature (${sig?.slot || ''}) from ${doc ? docTitle(doc) : 'a form'}; form unlocked`,
     }),
   },
+  addScenarioChecks: {
+    log: ([sid], r) => ({ action: 'scenario.added', category: 'Scenarios', session_id: sid, summary: `Added scenario checkoffs: ${(r || []).map((c) => `${c.scenario?.id} ${c.scenario?.t}`).join('; ')}` }),
+  },
+  redrawScenarioCheck: {
+    pre: ([id]) => base.getScenarioCheck(id).catch(() => null),
+    log: ([id], r, before) => ({ action: 'scenario.redrawn', category: 'Scenarios', session_id: r?.session_id, target_id: id, summary: `Redrew ${r?.category} scenario: ${before?.scenario?.t || ''} → ${r?.scenario?.t || ''}` }),
+  },
+  updateScenarioCheck: {
+    pre: ([id]) => base.getScenarioCheck(id).catch(() => null),
+    log: ([id, patch], r, before) => {
+      const changes = [];
+      if (patch.results) {
+        for (const b of r?.benchmarks || []) {
+          const was = before?.results?.[b.id] || 'blank';
+          const now = patch.results[b.id] || 'blank';
+          if (was !== now) changes.push(`${b.text.slice(0, 60)}: ${was} → ${now}`);
+        }
+      }
+      for (const k of ['comments', 'date', 'evaluator_name']) if (k in patch && (before?.[k] || '') !== (patch[k] || '')) changes.push(`${k.replace('_', ' ')} changed`);
+      if (!changes.length) return null;
+      return { action: 'scenario.graded', category: 'Scenarios', session_id: r?.session_id, target_id: id, summary: `Updated scenario checkoff: ${r?.scenario?.t || id}`, details: changes.join('; ') };
+    },
+  },
+  signScenarioCheck: { log: ([id], r) => ({ action: 'scenario.signed', category: 'Scenarios', session_id: r?.session_id, target_id: id, summary: `Signed and locked scenario checkoff: ${r?.scenario?.t || id}` }) },
+  unlockScenarioCheck: { log: ([id], r) => ({ action: 'scenario.unlocked', category: 'Scenarios', session_id: r?.session_id, target_id: id, summary: `Unlocked scenario checkoff (signature removed): ${r?.scenario?.t || id}` }) },
+  deleteScenarioCheck: {
+    pre: ([id]) => base.getScenarioCheck(id).catch(() => null),
+    log: ([id], r, before) => ({ action: 'scenario.deleted', category: 'Scenarios', session_id: before?.session_id, target_id: id, summary: `Deleted scenario checkoff: ${before?.scenario?.t || id}` }),
+  },
   addLibraryItem: {
     log: ([f], r) => ({ action: 'library.added', category: 'Documents', target_id: r?.id, summary: `Added document "${f.title}"${f.file ? ` (${f.file.name})` : ' (link)'}`, details: `Category: ${r?.category || ''}` }),
   },

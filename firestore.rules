@@ -68,6 +68,18 @@ service cloud.firestore {
       allow delete: if isStaff() && (resource.data.locked != true || isAdmin());
     }
 
+    // ---- scenario checkoffs: administrators and FTOs only (trainees can't read them) ----
+    match /scenario_checks/{checkId} {
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.created_by == uid() && request.resource.data.locked == false;
+      // Locked (signed) checkoffs change only by an administrator. A new signature must be the signer's own.
+      allow update: if (isAdmin() || (isStaff() && resource.data.locked != true))
+        && (request.resource.data.get('signature', null) == null
+            || request.resource.data.signature == resource.data.get('signature', null)
+            || request.resource.data.signature.signer_id == uid());
+      allow delete: if isAdmin() || (isStaff() && resource.data.locked != true);
+    }
+
     // ---- shared documents library: everyone signed in reads; administrators and FTOs manage ----
     match /library/{itemId} {
       allow read: if signedIn();

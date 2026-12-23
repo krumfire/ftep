@@ -161,3 +161,14 @@ firestore.rules           database security rules (publish these in Firebase)
 - Line-item initials (check list rows, objectives, airway rows) are stamped with the logged-in FTO's identity in the app. The database rules enforce full signatures, but they don't verify each individual row stamp.
 - Signing happens on each person's own account, so a trainee signs from their own login rather than on the FTO's device.
 - There is no offline mode. Saving requires an internet connection.
+
+## Scenario checkoffs
+
+Administrators and FTOs can add four scenario checkoffs to a session: one random cardiac, respiratory, pediatric and trauma scenario from the [KFD Sim Monitor](https://krumfire.github.io/sim/). Each scenario gets pass/fail benchmarks built from its KFD 2026 protocol pages (`src/scenarios/benchmarks.js`). Trainees can't see them, and `firestore.rules` blocks them from the `scenario_checks` collection.
+
+The scenario bank is copied from the sim repo into `src/scenarios/simBank.js`. To refresh it after the sim app changes:
+
+```
+git clone https://github.com/krumfire/sim /tmp/sim
+node scripts/import-sim-scenarios.mjs /tmp/sim
+```

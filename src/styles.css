@@ -415,3 +415,29 @@ select.auto-width { width: auto; }
   .admin-tbl .col-started { display: none; }
   .admin-tbl td[data-label="Trainee"] .muted { overflow-wrap: anywhere; }
 }
+
+/* Scenario checkoffs (administrators and FTOs only) */
+.scn-meta { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.6rem 0 0.2rem; }
+.scn-details { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0.8rem; margin: 0.6rem 0; background: var(--surface-2); }
+.scn-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 0.8rem; margin: 0.6rem 0; }
+.scn-dl dt { font-weight: 600; color: var(--muted); }
+.scn-dl dd { margin: 0; }
+.scn-states td, .scn-states th { font-size: 0.85rem; white-space: nowrap; }
+.scn-group h4 { margin: 1rem 0 0.3rem; }
+.scn-bench { width: 100%; }
+.scn-bench col.c-pf { width: 130px; }
+.scn-bench td { vertical-align: middle; }
+.crit { color: var(--red); font-weight: 700; }
+.proto-links a { margin-right: 0.35rem; }
+.seg-btn.fail.on { background: var(--red); }
+.seg-btn.pass.on { background: var(--ok); }
+:root[data-theme='dark'] .seg-btn.pass.on { background: #2f7d4a; }
+.scn-score { margin: 1rem 0 0.5rem; padding: 0.7rem 0.9rem; border-radius: 8px; background: var(--surface-3); }
+.scn-score.pass { background: var(--okbg); }
+.scn-score.fail { background: var(--errbg); }
+.badge.err { background: var(--errbg); color: var(--err); }
+.scn-list .scn-cat { min-width: 6.5rem; }
+@media (max-width: 760px) {
+  .scn-dl { grid-template-columns: 1fr; }
+  .scn-dl dd { margin-bottom: 0.4rem; }
+}

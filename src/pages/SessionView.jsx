@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { backend } from '../lib/backend.js';
 import { useAuth } from '../App.jsx';
@@ -7,6 +7,7 @@ import { docTitle } from '../forms/definitions.js';
 import { sortDocs, sessionProgress, docStatus, download, sessionDetailCsv, today } from '../lib/util.js';
 import { SessionFields } from './NewSession.jsx';
 import Icon, { IconButton, MoreMenu } from '../components/Icon.jsx';
+import { CATEGORIES, scoreCheck } from '../scenarios/benchmarks.js';
 
 const GROUPS = [
   { title: 'Workbook', types: ['completion', 'workbook'] },
@@ -25,6 +26,10 @@ export default function SessionView() {
   const [editing, setEditing] = useState(null);
   const [err, setErr] = useState('');
   const staff = user.role === 'fto' || user.role === 'admin';
+  const [checks, setChecks] = useState([]);
+  const [adding, setAdding] = useState(false);
+  const loadChecks = () => staff && backend.listScenarioChecks(sid).then(setChecks).catch((e) => setErr(e.message));
+  useEffect(() => { loadChecks(); }, [sid]);
 
   if (loading) return <div className="page muted">Loading…</div>;
   if (error) return <div className="page"><div className="alert error">{error}</div></div>;
@@ -42,6 +47,19 @@ export default function SessionView() {
       nav(`/s/${sid}/d/${d.id}`);
     } catch (e) {
       setErr(e.message);
+    }
+  };
+
+  const addScenarios = async () => {
+    setErr('');
+    setAdding(true);
+    try {
+      await backend.addScenarioChecks(sid);
+      await loadChecks();
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -118,6 +136,7 @@ export default function SessionView() {
         <div className="stat"><b>{p.runEvalsSigned}/{p.runEvals}</b><span>run evals signed</span></div>
         <div className="stat"><b>{p.megacodesPassed}/{p.megacodes}</b><span>megacodes passed</span></div>
         <div className="stat"><b className="stat-text">{p.essay}</b><span>essay</span></div>
+        {staff && <div className="stat"><b>{checks.filter((c) => scoreCheck(c).result === 'pass' && c.locked).length}/{checks.length}</b><span>scenarios passed</span></div>}
       </div>
 
       {GROUPS.map((g) => {
@@ -148,6 +167,38 @@ export default function SessionView() {
           </section>
         );
       })}
+
+      {staff && (
+        <section className="mt">
+          <div className="row between section-head">
+            <h2>Scenario Checkoffs <span className="badge" title="Trainees cannot see this section">FTO / admin only</span></h2>
+            <IconButton label={adding ? 'Adding…' : checks.length ? 'Add 4 more scenarios' : 'Add scenario checkoff'} className="small primary" disabled={adding} onClick={addScenarios} />
+          </div>
+          {checks.length === 0 && <p className="muted small">None yet. “Add scenario checkoff” draws one random cardiac, respiratory, pediatric and trauma scenario from the KFD Sim Monitor, each with pass/fail benchmarks tied to the KFD 2026 protocols.</p>}
+          <ul className="doc-list scn-list">
+            {checks.map((c) => {
+              const sc = scoreCheck(c);
+              const st = c.locked ? (sc.result === 'pass' ? { cls: 'ok', label: 'Passed' } : { cls: 'err', label: 'Failed' })
+                : sc.criticalFailed ? { cls: 'err', label: 'Failing' }
+                : sc.graded ? { cls: 'warn', label: `${sc.graded}/${sc.total} graded` } : { cls: '', label: 'Not started' };
+              return (
+                <li key={c.id}>
+                  <Link to={`/s/${sid}/scenario/${c.id}`}>
+                    <span className="row gap">
+                      <span className="badge scn-cat">{CATEGORIES[c.category]}</span>
+                      <span>{c.scenario?.t}</span>
+                    </span>
+                    <span className="row gap">
+                      {c.locked && <span className="badge">signed</span>}
+                      <span className={`badge ${st.cls}`}>{st.label}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {staff && (
         <section className="mt card">

@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { initialDocuments } from '../forms/definitions.js';
 import { uploadToCloudinary } from './cloudinary.js';
+import { drawScenarios } from '../scenarios/index.js';
 import { sendEmails, sendPasswordEmail, requestPasswordReset, welcomeMessages, sessionMessages, firstLoginMessages, approvalRequestMessages, approvedMessages } from './notify.js';
 
 const config = {
@@ -298,13 +299,15 @@ export const firebaseBackend = {
       const docs = await getDocs(query(collection(fs, 'documents'), where('session_id', '==', id)));
       const batch = writeBatch(fs);
       docs.forEach((d) => batch.update(d.ref, { trainee_id: patch.trainee_id }));
+      const checks = await getDocs(query(collection(fs, 'scenario_checks'), where('session_id', '==', id)));
+      checks.forEach((d) => batch.update(d.ref, { trainee_id: patch.trainee_id, trainee_name: patch.trainee_name || '' }));
       await batch.commit();
     }
     return withId(await getDoc(doc(fs, 'sessions', id)));
   }),
   deleteSession: wrap(async (id) => {
     const batch = writeBatch(fs);
-    for (const c of ['documents', 'signatures']) {
+    for (const c of ['documents', 'signatures', 'scenario_checks']) {
       const snaps = await getDocs(query(collection(fs, c), where('session_id', '==', id)));
       snaps.forEach((d) => batch.delete(d.ref));
     }
@@ -388,6 +391,76 @@ export const firebaseBackend = {
   }),
 
   // ---- files ----
+  // ---- scenario checkoffs (administrators and FTOs only; trainees never see them) ----
+  listScenarioChecks: wrap(async (sessionId) => {
+    const u = await requireUser();
+    if (!isStaff(u)) return [];
+    return (await getDocs(query(collection(fs, 'scenario_checks'), where('session_id', '==', sessionId)))).docs.map(withId)
+      .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || '') || (a.order || 0) - (b.order || 0));
+  }),
+  getScenarioCheck: wrap(async (id) => {
+    const u = await requireUser();
+    if (!isStaff(u)) throw new Error('Scenario checkoffs are only available to administrators and FTOs.');
+    const snap = await getDoc(doc(fs, 'scenario_checks', id));
+    if (!snap.exists()) throw new Error('Scenario checkoff not found.');
+    return withId(snap);
+  }),
+  addScenarioChecks: wrap(async (sessionId) => {
+    const u = await requireUser();
+    if (!isStaff(u)) throw new Error('Only administrators and FTOs can add scenario checkoffs.');
+    const s = withId(await getDoc(doc(fs, 'sessions', sessionId)));
+    const prior = (await getDocs(query(collection(fs, 'scenario_checks'), where('trainee_id', '==', s.trainee_id)))).docs.map((d) => d.data().scenario?.id);
+    const drawn = await drawScenarios(undefined, prior);
+    const batch = writeBatch(fs);
+    const created = [];
+    const at = nowIso();
+    drawn.forEach((d, i) => {
+      const ref = doc(collection(fs, 'scenario_checks'));
+      const item = {
+        ...d, order: i, session_id: sessionId, trainee_id: s.trainee_id, trainee_name: s.trainee_name || '',
+        results: {}, comments: '', date: at.slice(0, 10), evaluator_id: u.id, evaluator_name: u.full_name || '',
+        locked: false, signature: null, created_by: u.id, created_at: at, updated_at: at,
+      };
+      batch.set(ref, item);
+      created.push({ id: ref.id, ...item });
+    });
+    await batch.commit();
+    return created;
+  }),
+  redrawScenarioCheck: wrap(async (id) => {
+    const u = await requireUser();
+    const c = withId(await getDoc(doc(fs, 'scenario_checks', id)));
+    if (c.locked || Object.keys(c.results || {}).length) throw new Error('This scenario has already been graded, so it cannot be redrawn.');
+    const prior = (await getDocs(query(collection(fs, 'scenario_checks'), where('trainee_id', '==', c.trainee_id)))).docs.map((d) => d.data().scenario?.id);
+    const [d] = await drawScenarios([c.category], prior);
+    await updateDoc(doc(fs, 'scenario_checks', id), { ...d, results: {}, updated_at: nowIso(), redrawn_by: u.id });
+    return withId(await getDoc(doc(fs, 'scenario_checks', id)));
+  }),
+  updateScenarioCheck: wrap(async (id, patch) => {
+    await requireUser();
+    const clean = {};
+    for (const k of ['results', 'comments', 'date', 'evaluator_name']) if (k in patch) clean[k] = patch[k];
+    await updateDoc(doc(fs, 'scenario_checks', id), { ...clean, updated_at: nowIso() });
+    return withId(await getDoc(doc(fs, 'scenario_checks', id)));
+  }),
+  signScenarioCheck: wrap(async (id, image) => {
+    const u = await requireUser();
+    if (!isStaff(u)) throw new Error('Only an FTO or administrator can sign a scenario checkoff.');
+    const signature = { image, signer_id: u.id, signer_name: u.full_name, signer_rank: u.rank || '', signer_employee_id: u.employee_id || '', signer_role: u.role, signed_at: nowIso() };
+    await updateDoc(doc(fs, 'scenario_checks', id), { signature, locked: true, updated_at: nowIso() });
+    return withId(await getDoc(doc(fs, 'scenario_checks', id)));
+  }),
+  unlockScenarioCheck: wrap(async (id) => {
+    const u = await requireUser();
+    if (u.role !== 'admin') throw new Error('Only an administrator can unlock a signed scenario checkoff.');
+    await updateDoc(doc(fs, 'scenario_checks', id), { signature: null, locked: false, updated_at: nowIso() });
+    return withId(await getDoc(doc(fs, 'scenario_checks', id)));
+  }),
+  deleteScenarioCheck: wrap(async (id) => {
+    await requireUser();
+    await deleteDoc(doc(fs, 'scenario_checks', id));
+  }),
+
   // ---- shared documents library (everyone reads; administrators and FTOs add/change) ----
   listLibrary: wrap(async () => {
     await requireUser();

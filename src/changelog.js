@@ -3,6 +3,16 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.14.0',
+    date: '2026-12-23',
+    changes: [
+      'Scenario Checkoffs on each session (administrators and FTOs only): “Add scenario checkoff” draws one random cardiac, respiratory, pediatric and trauma scenario from the KFD Sim Monitor',
+      'Each scenario has pass/fail benchmarks built from its KFD 2026 protocol treatments, critical errors and transport, with links to the protocol pages; any failed critical benchmark fails the scenario',
+      'Scenario details (dispatch, history, patient states, debrief questions), evaluator comments and signature; signed checkoffs lock and print with the FTEP book for staff',
+      'Trainees cannot see scenario checkoffs, and the security rules block them',
+    ],
+  },
+  {
     version: '1.13.2',
     date: '2026-12-22',
     fixes: true,
