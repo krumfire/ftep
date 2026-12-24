@@ -3,6 +3,11 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.14.2',
+    date: '2026-12-24',
+    changes: ['Fixed date and time boxes running off the screen on iPhones; they now match the other boxes in size and alignment'],
+  },
+  {
     version: '1.14.1',
     date: '2026-12-23',
     changes: ['Scenario checkoffs: protocol links open in a separate pop-up window (reused for every link) instead of a new browser tab'],
