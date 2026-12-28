@@ -10,6 +10,7 @@
  *     The script creates a Firebase "set your password" link for `passwordFor` and puts it where
  *     the message says __PASSWORD_LINK__. Only administrators may send these for other people.
  *  3. Forgot password { action: 'reset', email, continueUrl }   (no sign-in needed)
+ *  4. Push notification { action: 'push', idToken, uid, title, body, url }   (FTOs and admins only)
  *     The script sends its own fixed email with a password link, only to registered, active users.
  *
  * Abuse protection:
@@ -40,6 +41,8 @@ function doPost(e) {
 
     var caller = req.idToken ? verifyToken_(req.idToken, cfg.apiKey) : null;
     if (!caller) return reply_({ ok: false, error: 'Not signed in' });
+
+    if (req.action === 'push') return reply_(push_(req, caller, cfg));
 
     var to = (req.to || []).map(normEmail_).filter(String);
     if (!to.length || to.length > MAX_RECIPIENTS) return reply_({ ok: false, error: 'Bad recipients' });
@@ -73,6 +76,55 @@ function doPost(e) {
   } catch (err) {
     return reply_({ ok: false, error: String(err) });
   }
+}
+
+// Push notification to every device a user turned notifications on for (push_tokens
+// collection), through Firebase Cloud Messaging. Only FTOs and administrators can send.
+function push_(req, caller, cfg) {
+  var me = getProfile_(caller.localId, cfg);
+  if (!me || me.disabled || (me.role !== 'fto' && me.role !== 'admin')) return { ok: false, error: 'Only FTOs and administrators can send notifications' };
+  var target = getProfile_(String(req.uid || ''), cfg);
+  if (!target || target.disabled) return { ok: false, error: 'Unknown user' };
+  var rows = googleApi_('https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(cfg.projectId) + '/databases/(default)/documents:runQuery', {
+    structuredQuery: {
+      from: [{ collectionId: 'push_tokens' }],
+      where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: String(req.uid) } } },
+      limit: 20,
+    },
+  }, cfg) || [];
+  var url = String(req.url || '');
+  if (url.indexOf('https://') !== 0) url = '';
+  var sent = 0;
+  rows.forEach(function (r) {
+    if (!r.document) return;
+    var token = fields_(r.document).token;
+    if (!token) return;
+    var res = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(cfg.projectId) + '/messages:send', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': cfg.projectId },
+      muteHttpExceptions: true,
+      payload: JSON.stringify({ message: {
+        token: token,
+        webpush: {
+          headers: { Urgency: 'high', TTL: '86400' },
+          data: { title: String(req.title || 'KFD FTEP').slice(0, 100), body: String(req.body || '').slice(0, 300), url: url },
+        },
+      } }),
+    });
+    var code = res.getResponseCode();
+    if (code === 200) sent++;
+    else if (code === 404) {
+      // The device unsubscribed or the token expired: forget it.
+      UrlFetchApp.fetch('https://firestore.googleapis.com/v1/' + r.document.name, {
+        method: 'delete', muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': cfg.projectId },
+      });
+    } else {
+      console.warn('FCM send failed ' + code + ': ' + res.getContentText().slice(0, 300));
+    }
+  });
+  return { ok: true, sent: sent };
 }
 
 // "Forgot password?" on the sign-in page. Always answers ok so it can't be used to test

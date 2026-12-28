@@ -33,6 +33,7 @@ export default function Dashboard() {
         {canStartSessions(user) && <IconButton as={Link} to="/new" label="New FTEP session" className="primary" />}
       </div>
       {staff && <PendingApprovals />}
+      {!staff && <PushNudge uid={user.id} />}
       {err && <div className="alert error">{err}</div>}
       {!rows && !err && <p className="muted">Loading…</p>}
       {rows && rows.length === 0 && (
@@ -67,5 +68,28 @@ function SessionCards({ title, rows }) {
         ))}
       </div>
     </>
+  );
+}
+
+// Trainees: a one-time reminder to turn on notifications for run evaluations on this device.
+function PushNudge({ uid }) {
+  const key = `kfd-ftep-push-nudge-${uid}`;
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (localStorage.getItem(key)) return;
+    Promise.all([backend.pushSupported(), backend.pushEnabled()])
+      .then(([sup, on]) => setShow(!!sup?.ok && !on && Notification.permission === 'default'))
+      .catch(() => {});
+  }, [key]);
+  if (!show) return null;
+  const hide = () => { localStorage.setItem(key, '1'); setShow(false); };
+  return (
+    <div className="alert row between wrap no-print">
+      <span>Get a notification on this device when your FTO saves a run evaluation.</span>
+      <span className="row gap">
+        <Link className="btn small primary" to="/profile" onClick={hide}>Turn on</Link>
+        <button type="button" className="btn small" onClick={hide}>Not now</button>
+      </span>
+    </div>
   );
 }

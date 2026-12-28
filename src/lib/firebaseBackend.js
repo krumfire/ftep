@@ -10,16 +10,19 @@ import {
   initializeFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
   query, where, writeBatch, serverTimestamp, orderBy, limit as qLimit, startAfter,
 } from 'firebase/firestore';
-import { initialDocuments } from '../forms/definitions.js';
+import { initialDocuments, docTitle } from '../forms/definitions.js';
 import { uploadToCloudinary } from './cloudinary.js';
 import { drawScenarios } from '../scenarios/index.js';
-import { sendEmails, sendPasswordEmail, requestPasswordReset, welcomeMessages, sessionMessages, firstLoginMessages, approvalRequestMessages, approvedMessages } from './notify.js';
+import { sendEmails, sendPasswordEmail, requestPasswordReset, welcomeMessages, sessionMessages, firstLoginMessages, approvalRequestMessages, approvedMessages, runEvalSavedMessages, sendPush, appUrl } from './notify.js';
+import * as push from './push.js';
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  // Needed for push notifications; the sender ID is the second part of the app ID (1:SENDER:web:...).
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || String(import.meta.env.VITE_FIREBASE_APP_ID || '').split(':')[1],
 };
 const app = initializeApp(config);
 const auth = getAuth(app);
@@ -342,9 +345,38 @@ export const firebaseBackend = {
   }),
   updateDocument: wrap(async (id, patch) => {
     const u = await requireUser();
-    await updateDoc(doc(fs, 'documents', id), { ...patch, updated_at: nowIso(), updated_by: u.id });
-    return withId(await getDoc(doc(fs, 'documents', id)));
+    // When an FTO or administrator saves a run evaluation, tell the trainee by email and push
+    // notification. At most once every 30 minutes per evaluation, so repeated saves don't spam.
+    let notifyRun = null;
+    if ('data' in patch && isStaff(u)) {
+      const before = (await getDoc(doc(fs, 'documents', id))).data();
+      const last = before?.trainee_notified_at ? Date.parse(before.trainee_notified_at) : 0;
+      if (before?.type === 'run_eval' && before.trainee_id !== u.id && Date.now() - last > 30 * 60 * 1000) notifyRun = before;
+    }
+    await updateDoc(doc(fs, 'documents', id), { ...patch, updated_at: nowIso(), updated_by: u.id, ...(notifyRun ? { trainee_notified_at: nowIso() } : {}) });
+    const saved = withId(await getDoc(doc(fs, 'documents', id)));
+    if (notifyRun) {
+      try {
+        const trainee = withId(await getDoc(doc(fs, 'profiles', notifyRun.trainee_id)));
+        const title = docTitle(saved);
+        const url = appUrl(`/s/${saved.session_id}/d/${id}`);
+        const getToken = () => auth.currentUser.getIdToken();
+        await Promise.all([
+          sendMail(runEvalSavedMessages(trainee, title, url, u)),
+          sendPush({ uid: notifyRun.trainee_id, title: 'Run evaluation saved', body: `${u.full_name} saved ${title}. Tap to review it.`, url }, getToken),
+        ]);
+      } catch (e) {
+        console.warn('Run evaluation notification failed', e);
+      }
+    }
+    return saved;
   }),
+
+  // ---- push notifications on this device ----
+  pushSupported: () => push.supported(),
+  pushEnabled: async () => { const u = await requireUser(); return push.enabled(u.id); },
+  enablePush: wrap(async () => { const u = await requireUser(); return push.enable(app, fs, u.id); }),
+  disablePush: wrap(async () => { await requireUser(); return push.disable(app, fs); }),
   deleteDocument: wrap(async (id) => {
     const batch = writeBatch(fs);
     const sigs = await getDocs(query(collection(fs, 'signatures'), where('document_id', '==', id)));

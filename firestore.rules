@@ -69,6 +69,13 @@ service cloud.firestore {
     }
 
     // ---- scenario checkoffs: administrators and FTOs only (trainees can't read them) ----
+    // Push notification device tokens. Each user manages only their own devices.
+    // The email/push Apps Script reads them with the project owner's access.
+    match /push_tokens/{token} {
+      allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && request.resource.data.uid == uid() && request.resource.data.token == token;
+    }
+
     match /scenario_checks/{checkId} {
       allow read: if isStaff();
       allow create: if isStaff() && request.resource.data.created_by == uid() && request.resource.data.locked == false;

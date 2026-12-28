@@ -3,6 +3,14 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.15.0',
+    date: '2026-12-28',
+    changes: [
+      'When an FTO or administrator saves a run evaluation, the trainee gets an email and a push notification with a link to it (at most once every 30 minutes per evaluation)',
+      'Push notifications: turn them on per device under My profile > Notifications on this device. On iPhone and iPad, add the app to the Home Screen first',
+    ],
+  },
+  {
     version: '1.14.2',
     date: '2026-12-24',
     changes: ['Fixed date and time boxes running off the screen on iPhones; they now match the other boxes in size and alignment'],

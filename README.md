@@ -172,3 +172,14 @@ The scenario bank is copied from the sim repo into `src/scenarios/simBank.js`. T
 git clone https://github.com/krumfire/sim /tmp/sim
 node scripts/import-sim-scenarios.mjs /tmp/sim
 ```
+
+## Push notifications
+
+Trainees get an email and a push notification when an FTO or administrator saves a run evaluation for them. Push goes through Firebase Cloud Messaging, sent by the Apps Script (`action: 'push'`).
+
+Setup, once:
+1. Firebase console > Project settings > Cloud Messaging > Web Push certificates > **Generate key pair**. Copy the key.
+2. GitHub repo > Settings > Secrets and variables > Actions > Variables: add `VITE_FIREBASE_VAPID_KEY` with that key, then re-run the deploy.
+3. Update the Apps Script with the new `apps-script/Code.gs` and `appsscript.json`, run `testSend` to approve the new permission, and deploy a **New version**.
+
+Each person turns notifications on per device under **My profile > Notifications on this device**. On iPhone and iPad this only works from the Home Screen app (iOS 16.4 or newer). Device tokens are stored in the `push_tokens` collection.

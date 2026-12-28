@@ -69,6 +69,22 @@ Added by: {{addedBy}}
 
 Open the session: {{sessionUrl}}`,
   },
+  run_eval_saved: {
+    subject: 'Run evaluation saved: {{runTitle}}',
+    html: wrap(`<p>Hello {{name}},</p>
+<p>{{fto}} saved a run evaluation for you in the FTEP app.</p>
+<p><b>Evaluation:</b> {{runTitle}}<br><b>Saved by:</b> {{fto}}<br><b>Saved:</b> {{when}}</p>
+<p>Open it to review the ratings and comments, and sign it when it's ready.</p>
+${button('{{docUrl}}', 'Open the run evaluation')}`),
+    text: `Hello {{name}},
+
+{{fto}} saved a run evaluation for you in the FTEP app.
+Evaluation: {{runTitle}}
+Saved by: {{fto}}
+Saved: {{when}}
+
+Open it: {{docUrl}}`,
+  },
   first_login: {
     subject: 'New FTEP user signed in: {{userName}}',
     html: wrap(`<p>{{userName}} has signed in to the FTEP app for the first time.</p>
@@ -177,6 +193,30 @@ export function approvalRequestMessages(profile, staff) {
 
 export function approvedMessages(profile, approver) {
   return [{ to: [profile.email], template: 'account_approved', data: { name: profile.full_name, approvedBy: approver?.full_name || 'an administrator', appUrl: appUrl() } }];
+}
+
+export function runEvalSavedMessages(trainee, runTitle, url, actor) {
+  if (!trainee?.email) return [];
+  const when = new Date().toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Chicago' });
+  return [{ to: [trainee.email], template: 'run_eval_saved', data: { name: trainee.full_name, fto: actor?.full_name || 'Your FTO', runTitle, when, docUrl: url } }];
+}
+
+// Push notification to every device where the user turned notifications on. The script checks
+// that the sender is an FTO or administrator, looks up the user's devices and sends through
+// Firebase Cloud Messaging.
+export async function sendPush({ uid, title, body, url }, getToken) {
+  if (!emailConfigured || !getToken) return;
+  try {
+    const idToken = await getToken();
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'push', idToken, uid, title, body, url }),
+    });
+  } catch (e) {
+    console.warn('Push failed', e);
+  }
 }
 
 export function firstLoginMessages(profile, admins, { selfRegistered }) {

@@ -505,4 +505,10 @@ export const demoBackend = {
   async fileUrl(path) {
     return db().files[path] || null;
   },
+  async pushSupported() {
+    return { ok: false, reason: 'Push notifications need the Firebase version of the app (not available in demo mode).' };
+  },
+  async pushEnabled() { return false; },
+  async enablePush() { throw new Error('Push notifications are not available in demo mode.'); },
+  async disablePush() { return false; },
 };
