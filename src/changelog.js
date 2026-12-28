@@ -3,6 +3,11 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.15.1',
+    date: '2026-12-28',
+    changes: ['Run evaluations: the trainee now gets the email and push notification immediately on every save (the 30-minute limit is removed)'],
+  },
+  {
     version: '1.15.0',
     date: '2026-12-28',
     changes: [

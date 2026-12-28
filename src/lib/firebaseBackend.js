@@ -345,15 +345,14 @@ export const firebaseBackend = {
   }),
   updateDocument: wrap(async (id, patch) => {
     const u = await requireUser();
-    // When an FTO or administrator saves a run evaluation, tell the trainee by email and push
-    // notification. At most once every 30 minutes per evaluation, so repeated saves don't spam.
+    // Every time an FTO or administrator saves a run evaluation, tell the trainee right away
+    // by email and push notification.
     let notifyRun = null;
     if ('data' in patch && isStaff(u)) {
       const before = (await getDoc(doc(fs, 'documents', id))).data();
-      const last = before?.trainee_notified_at ? Date.parse(before.trainee_notified_at) : 0;
-      if (before?.type === 'run_eval' && before.trainee_id !== u.id && Date.now() - last > 30 * 60 * 1000) notifyRun = before;
+      if (before?.type === 'run_eval' && before.trainee_id !== u.id) notifyRun = before;
     }
-    await updateDoc(doc(fs, 'documents', id), { ...patch, updated_at: nowIso(), updated_by: u.id, ...(notifyRun ? { trainee_notified_at: nowIso() } : {}) });
+    await updateDoc(doc(fs, 'documents', id), { ...patch, updated_at: nowIso(), updated_by: u.id });
     const saved = withId(await getDoc(doc(fs, 'documents', id)));
     if (notifyRun) {
       try {
