@@ -4,6 +4,10 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.15.2 (2026-12-28)
+
+- Run evaluations: the trainee gets one email and push notification per evaluation, right away on the first save, instead of one for every save and signature
+
 ## 1.15.1 (2026-12-28)
 
 - Run evaluations: the trainee now gets the email and push notification immediately on every save (the 30-minute limit is removed)

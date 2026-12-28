@@ -345,14 +345,14 @@ export const firebaseBackend = {
   }),
   updateDocument: wrap(async (id, patch) => {
     const u = await requireUser();
-    // Every time an FTO or administrator saves a run evaluation, tell the trainee right away
-    // by email and push notification.
+    // The first time an FTO or administrator saves a run evaluation, tell the trainee right away
+    // by email and push notification. Later saves and signing the same evaluation don't repeat it.
     let notifyRun = null;
     if ('data' in patch && isStaff(u)) {
       const before = (await getDoc(doc(fs, 'documents', id))).data();
-      if (before?.type === 'run_eval' && before.trainee_id !== u.id) notifyRun = before;
+      if (before?.type === 'run_eval' && before.trainee_id !== u.id && !before.trainee_notified_at) notifyRun = before;
     }
-    await updateDoc(doc(fs, 'documents', id), { ...patch, updated_at: nowIso(), updated_by: u.id });
+    await updateDoc(doc(fs, 'documents', id), { ...patch, updated_at: nowIso(), updated_by: u.id, ...(notifyRun ? { trainee_notified_at: nowIso() } : {}) });
     const saved = withId(await getDoc(doc(fs, 'documents', id)));
     if (notifyRun) {
       try {
