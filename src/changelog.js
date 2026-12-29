@@ -3,6 +3,11 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.15.3',
+    date: '2026-12-29',
+    changes: ['Sign opens the signature box on the first tap; unsaved changes are saved when the signature is applied, and notifications send in the background'],
+  },
+  {
     version: '1.15.2',
     date: '2026-12-28',
     changes: ['Run evaluations: the trainee gets one email and push notification per evaluation, right away on the first save, instead of one for every save and signature'],

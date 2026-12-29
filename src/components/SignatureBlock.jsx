@@ -21,6 +21,8 @@ export default function SignatureBlock({ doc, session, user, signatures, onChang
   const sign = async (image) => {
     setErr('');
     try {
+      // Save any unsaved form changes first, then add the signature.
+      if (beforeSign) await beforeSign();
       const sig = await backend.addSignature({ session_id: session.id, document_id: doc.id, slot: active.key, slot_role: active.role, image });
       const all = [...signatures, sig];
       if (requiredSigsSigned(doc, all) && !doc.locked) await backend.updateDocument(doc.id, { locked: true });
@@ -42,16 +44,9 @@ export default function SignatureBlock({ doc, session, user, signatures, onChang
     }
   };
 
-  const start = async (slot) => {
+  // Open the signature pad right away; unsaved changes are saved when the signature is applied.
+  const start = (slot) => {
     setErr('');
-    if (beforeSign) {
-      try {
-        await beforeSign();
-      } catch (e) {
-        setErr(e.message);
-        return;
-      }
-    }
     setActive(slot);
   };
 

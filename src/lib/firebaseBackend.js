@@ -355,18 +355,21 @@ export const firebaseBackend = {
     await updateDoc(doc(fs, 'documents', id), { ...patch, updated_at: nowIso(), updated_by: u.id, ...(notifyRun ? { trainee_notified_at: nowIso() } : {}) });
     const saved = withId(await getDoc(doc(fs, 'documents', id)));
     if (notifyRun) {
-      try {
-        const trainee = withId(await getDoc(doc(fs, 'profiles', notifyRun.trainee_id)));
-        const title = docTitle(saved);
-        const url = appUrl(`/s/${saved.session_id}/d/${id}`);
-        const getToken = () => auth.currentUser.getIdToken();
-        await Promise.all([
-          sendMail(runEvalSavedMessages(trainee, title, url, u)),
-          sendPush({ uid: notifyRun.trainee_id, title: 'Run evaluation saved', body: `${u.full_name} saved ${title}. Tap to review it.`, url }, getToken),
-        ]);
-      } catch (e) {
-        console.warn('Run evaluation notification failed', e);
-      }
+      // Sent in the background so saving (and signing) isn't held up waiting on email/push.
+      (async () => {
+        try {
+          const trainee = withId(await getDoc(doc(fs, 'profiles', notifyRun.trainee_id)));
+          const title = docTitle(saved);
+          const url = appUrl(`/s/${saved.session_id}/d/${id}`);
+          const getToken = () => auth.currentUser.getIdToken();
+          await Promise.all([
+            sendMail(runEvalSavedMessages(trainee, title, url, u)),
+            sendPush({ uid: notifyRun.trainee_id, title: 'Run evaluation saved', body: `${u.full_name} saved ${title}. Tap to review it.`, url }, getToken),
+          ]);
+        } catch (e) {
+          console.warn('Run evaluation notification failed', e);
+        }
+      })();
     }
     return saved;
   }),
