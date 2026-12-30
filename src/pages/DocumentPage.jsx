@@ -5,6 +5,7 @@ import { useAuth } from '../App.jsx';
 import { useSessionBundle } from '../lib/useSession.js';
 import { docTitle } from '../forms/definitions.js';
 import { EDITORS } from '../forms/Editors.jsx';
+import { EVAL_LISTS, listPathFor } from './EvalList.jsx';
 import SignatureBlock from '../components/SignatureBlock.jsx';
 import { IconButton } from '../components/Icon.jsx';
 
@@ -87,13 +88,15 @@ export default function DocumentPage() {
   const del = async () => {
     if (!window.confirm('Delete this form and its signatures?')) return;
     await backend.deleteDocument(doc.id);
-    nav(`/s/${sid}`);
+    nav(listPathFor(doc.type) ? `/s/${sid}/${listPathFor(doc.type)}` : `/s/${sid}`);
   };
 
   return (
     <div className="page doc-page">
       <div className="row between wrap no-print">
-        <Link to={`/s/${sid}`} className="small">← {session.trainee_name}</Link>
+        {listPathFor(doc.type)
+          ? <Link to={`/s/${sid}/${listPathFor(doc.type)}`} className="small">← {EVAL_LISTS[doc.type].title}</Link>
+          : <Link to={`/s/${sid}`} className="small">← {session.trainee_name}</Link>}
         <div className="toolbar">
           <IconButton as={Link} to={`/s/${sid}/print/${doc.id}`} icon="print" label="Print" className="small" compact />
           {isAdmin && doc.locked && <IconButton icon="unlock" label="Unlock" className="small" compact onClick={unlock} />}

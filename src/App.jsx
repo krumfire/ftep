@@ -18,6 +18,7 @@ import { APP_VERSION } from './version.js';
 import Pending from './pages/Pending.jsx';
 import Library from './pages/Library.jsx';
 import ScenarioPage from './pages/ScenarioPage.jsx';
+import EvalList from './pages/EvalList.jsx';
 import { THEMES, THEME_LABELS, getThemeChoice, setThemeChoice, applyTheme } from './lib/theme.js';
 import Icon from './components/Icon.jsx';
 
@@ -118,6 +119,8 @@ export default function App() {
             <Route path="/new" element={<Protected role="creator"><NewSession /></Protected>} />
             <Route path="/s/:sid" element={<Protected><SessionView /></Protected>} />
             <Route path="/s/:sid/d/:did" element={<Protected><DocumentPage /></Protected>} />
+            <Route path="/s/:sid/runs" element={<Protected><EvalList type="run_eval" /></Protected>} />
+            <Route path="/s/:sid/megacodes" element={<Protected><EvalList type="megacode" /></Protected>} />
             <Route path="/s/:sid/scenario/:cid" element={<Protected role="staff"><ScenarioPage /></Protected>} />
             <Route path="/s/:sid/print" element={<Protected><PrintSession /></Protected>} />
             <Route path="/s/:sid/print/:did" element={<Protected><PrintSession /></Protected>} />

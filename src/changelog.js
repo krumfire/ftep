@@ -3,6 +3,14 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.16.0',
+    date: '2026-12-30',
+    changes: [
+      'Run Evaluations and Megacode Evaluations each have their own page (newest first, with the evaluator and signature status), so they no longer fill up the session page',
+      'The session page shows one line for each with the count and how many are signed; New still works from the session page or the list page',
+    ],
+  },
+  {
     version: '1.15.3',
     date: '2026-12-29',
     changes: ['Sign opens the signature box on the first tap; unsaved changes are saved when the signature is applied, and notifications send in the background'],

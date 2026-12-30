@@ -13,8 +13,8 @@ const GROUPS = [
   { title: 'Workbook', types: ['completion', 'workbook'] },
   { title: 'Skills / Procedure Check Lists', types: ['checklist'] },
   { title: 'Airway Skill Check Off', types: ['airway'] },
-  { title: 'Megacode Evaluations', types: ['megacode'], add: 'megacode' },
-  { title: 'Run Evaluations', types: ['run_eval'], add: 'run_eval' },
+  { title: 'Megacode Evaluations', types: ['megacode'], add: 'megacode', page: 'megacodes', unit: ['megacode', 'megacodes'] },
+  { title: 'Run Evaluations', types: ['run_eval'], add: 'run_eval', page: 'runs', unit: ['run', 'runs'] },
   { title: 'Trainee Evaluation of FTO & Essay', types: ['trainee_fto_eval', 'essay'] },
 ];
 
@@ -147,8 +147,21 @@ export default function SessionView() {
               <h2>{g.title}</h2>
               {g.add && staff && <IconButton label="New" className="small primary" onClick={() => add(g.add)} />}
             </div>
-            {list.length === 0 && <p className="muted small">None yet.</p>}
-            <ul className="doc-list">
+            {g.page ? (
+              // Run and megacode evaluations pile up over time, so each gets its own page (one line here).
+              <ul className="doc-list">
+                <li>
+                  <Link to={`/s/${sid}/${g.page}`}>
+                    <span>All {g.title.toLowerCase()} <span className="muted small">· {list.length} {list.length === 1 ? g.unit[0] : g.unit[1]}</span></span>
+                    <span className="row gap">
+                      {list.length > 0 && <span className={`badge ${list.every((d) => docStatus(d, sigs).cls === 'ok') ? 'ok' : 'warn'}`}>{list.filter((d) => docStatus(d, sigs).cls === 'ok').length}/{list.length} signed</span>}
+                      <span className="badge">Open</span>
+                    </span>
+                  </Link>
+                </li>
+              </ul>
+            ) : list.length === 0 && <p className="muted small">None yet.</p>}
+            {!g.page && <ul className="doc-list">
               {list.map((d) => {
                 const st = docStatus(d, sigs);
                 return (
@@ -163,7 +176,7 @@ export default function SessionView() {
                   </li>
                 );
               })}
-            </ul>
+            </ul>}
           </section>
         );
       })}

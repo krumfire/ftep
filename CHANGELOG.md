@@ -4,6 +4,11 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.16.0 (2026-12-30)
+
+- Run Evaluations and Megacode Evaluations each have their own page (newest first, with the evaluator and signature status), so they no longer fill up the session page
+- The session page shows one line for each with the count and how many are signed; New still works from the session page or the list page
+
 ## 1.15.3 (2026-12-29)
 
 - Sign opens the signature box on the first tap; unsaved changes are saved when the signature is applied, and notifications send in the background
