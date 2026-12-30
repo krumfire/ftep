@@ -10,8 +10,8 @@ import Icon, { IconButton, MoreMenu } from '../components/Icon.jsx';
 import { CATEGORIES, scoreCheck } from '../scenarios/benchmarks.js';
 
 const GROUPS = [
-  { title: 'Workbook', types: ['completion', 'workbook'] },
-  { title: 'Skills / Procedure Check Lists', types: ['checklist'] },
+  { title: 'Workbook', types: ['completion', 'workbook'], id: 'sec-workbook' },
+  { title: 'Skills / Procedure Check Lists', types: ['checklist'], id: 'sec-checklists' },
   { title: 'Airway Skill Check Off', types: ['airway'] },
   { title: 'Megacode Evaluations', types: ['megacode'], page: 'megacodes', unit: ['megacode', 'megacodes'] },
   { title: 'Run Evaluations', types: ['run_eval'], page: 'runs', unit: ['run', 'runs'] },
@@ -35,6 +35,9 @@ export default function SessionView() {
   if (error) return <div className="page"><div className="alert error">{error}</div></div>;
 
   const p = sessionProgress(session, docs, sigs);
+  // Stat cards open the form they count, or scroll to their section on this page.
+  const docLink = (type) => { const d = docs.find((x) => x.type === type); return d ? `/s/${sid}/d/${d.id}` : null; };
+  const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const name = (id) => profiles.find((x) => x.id === id)?.full_name;
 
   const addScenarios = async () => {
@@ -115,21 +118,21 @@ export default function SessionView() {
       )}
 
       <div className="stats mt">
-        <div className="stat"><b>{p.percent}%</b><span>overall</span></div>
-        <div className="stat"><b>{p.workbook}</b><span>objectives initialed</span></div>
-        <div className="stat"><b>{p.tasks}</b><span>check list tasks passed</span></div>
-        <div className="stat"><b>{p.checklistsSigned}</b><span>check lists signed</span></div>
-        <div className="stat"><b>{p.airway}</b><span>successful airways</span></div>
-        <div className="stat"><b>{p.runEvalsSigned}/{p.runEvals}</b><span>run evals signed</span></div>
-        <div className="stat"><b>{p.megacodesPassed}/{p.megacodes}</b><span>megacodes passed</span></div>
-        <div className="stat"><b className="stat-text">{p.essay}</b><span>essay</span></div>
-        {staff && <div className="stat"><b>{checks.filter((c) => scoreCheck(c).result === 'pass' && c.locked).length}/{checks.length}</b><span>scenarios passed</span></div>}
+        <Stat onClick={() => jump('sec-workbook')} value={`${p.percent}%`} label="overall" />
+        <Stat to={docLink('workbook')} onClick={() => jump('sec-workbook')} value={p.workbook} label="objectives initialed" />
+        <Stat onClick={() => jump('sec-checklists')} value={p.tasks} label="check list tasks passed" />
+        <Stat onClick={() => jump('sec-checklists')} value={p.checklistsSigned} label="check lists signed" />
+        <Stat to={docLink('airway')} value={p.airway} label="successful airways" />
+        <Stat to={`/s/${sid}/runs`} value={`${p.runEvalsSigned}/${p.runEvals}`} label="run evals signed" />
+        <Stat to={`/s/${sid}/megacodes`} value={`${p.megacodesPassed}/${p.megacodes}`} label="megacodes passed" />
+        <Stat to={docLink('essay')} value={p.essay} label="essay" text />
+        {staff && <Stat onClick={() => jump('sec-scenarios')} value={`${checks.filter((c) => scoreCheck(c).result === 'pass' && c.locked).length}/${checks.length}`} label="scenarios passed" />}
       </div>
 
       {GROUPS.map((g) => {
         const list = sortDocs(docs.filter((d) => g.types.includes(d.type)));
         return (
-          <section key={g.title} className="mt">
+          <section key={g.title} className="mt" id={g.id}>
             <div className="row between section-head">
               <h2>{g.title}</h2>
             </div>
@@ -168,7 +171,7 @@ export default function SessionView() {
       })}
 
       {staff && (
-        <section className="mt">
+        <section className="mt" id="sec-scenarios">
           <div className="row between section-head">
             <h2>Scenario Checkoffs <span className="badge" title="Trainees cannot see this section">FTO / admin only</span></h2>
             <IconButton label={adding ? 'Adding…' : checks.length ? 'Add 4 more scenarios' : 'Add scenario checkoff'} className="small primary" disabled={adding} onClick={addScenarios} />
@@ -224,4 +227,11 @@ export default function SessionView() {
       )}
     </div>
   );
+}
+
+function Stat({ to, onClick, value, label, text }) {
+  const body = (<><b className={text ? 'stat-text' : undefined}>{value}</b><span>{label}</span></>);
+  if (to) return <Link to={to} className="stat stat-link" title={`Open ${label}`}>{body}</Link>;
+  if (onClick) return <button type="button" className="stat stat-link" onClick={onClick} title={`Go to ${label}`}>{body}</button>;
+  return <div className="stat">{body}</div>;
 }

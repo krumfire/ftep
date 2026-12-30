@@ -4,6 +4,10 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.17.3 (2026-12-29)
+
+- The stat cards at the top of a session are clickable: run evals and megacodes open their list pages, objectives, airways and essay open their forms, and check lists, overall and scenarios scroll to their section
+
 ## 1.17.2 (2026-12-29)
 
 - Run and megacode evaluation lists are grouped by date, newest day first. Each day expands and collapses (the newest day starts open) and shows how many are signed

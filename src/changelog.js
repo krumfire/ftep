@@ -3,6 +3,11 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.17.3',
+    date: '2026-12-29',
+    changes: ['The stat cards at the top of a session are clickable: run evals and megacodes open their list pages, objectives, airways and essay open their forms, and check lists, overall and scenarios scroll to their section'],
+  },
+  {
     version: '1.17.2',
     date: '2026-12-29',
     changes: ['Run and megacode evaluation lists are grouped by date, newest day first. Each day expands and collapses (the newest day starts open) and shows how many are signed'],
