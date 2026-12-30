@@ -1,6 +1,6 @@
 // Demo backend: stores everything in this browser's localStorage.
 // For trying the app only. Data never leaves the device and is NOT secure.
-import { initialDocuments } from '../forms/definitions.js';
+import { initialDocuments, awaitingEmsReview, isEmsAdmin } from '../forms/definitions.js';
 import { drawScenarios } from '../scenarios/index.js';
 import { welcomeMessages, sessionMessages, firstLoginMessages, approvalRequestMessages, approvedMessages, renderText } from './notify.js';
 
@@ -418,6 +418,7 @@ export const demoBackend = {
     if (slot_role === 'trainee' && s.trainee_id !== u.id) throw new Error('Only the trainee on this session can sign here.');
     if (slot_role === 'fto' && !isStaff(u)) throw new Error('Only an FTO or administrator can sign here.');
     if (slot_role === 'admin' && u.role !== 'admin') throw new Error('Only an administrator can sign here.');
+    if (slot_role === 'ems_admin' && u.role !== 'admin' && !(isStaff(u) && u.ems_admin === true)) throw new Error('Only an EMS administrator can sign here.');
     if (d.signatures.some((g) => g.document_id === document_id && g.slot === slot)) throw new Error('Already signed.');
     const sig = {
       id: uid(), session_id, document_id, slot, slot_role, image,
@@ -504,6 +505,19 @@ export const demoBackend = {
   },
   async fileUrl(path) {
     return db().files[path] || null;
+  },
+  async emsWaiting() {
+    const d = db();
+    const u = requireUser(d);
+    if (!isStaff(u)) return [];
+    return d.documents.filter((x) => awaitingEmsReview(x, d.signatures))
+      .map((x) => ({ doc: x, session: d.sessions.find((s) => s.id === x.session_id) }))
+      .filter((r) => r.session);
+  },
+  async remindEmsAdmins() {
+    const waiting = await this.emsWaiting();
+    const admins = db().profiles.filter(isEmsAdmin);
+    return { waiting: waiting.length, admins: admins.length, emailed: 0 };
   },
   async pushSupported() {
     return { ok: false, reason: 'Push notifications need the Firebase version of the app (not available in demo mode).' };

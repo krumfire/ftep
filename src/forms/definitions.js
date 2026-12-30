@@ -525,7 +525,7 @@ export const RUN_EVAL = {
   signatures: [
     { key: 'trainee', label: 'Paramedic Trainee Signature', role: 'trainee' },
     { key: 'preceptor', label: 'Preceptor Signature', role: 'fto' },
-    { key: 'ems_admin', label: 'EMS Administrator Approval', role: 'admin' },
+    { key: 'ems_admin', label: 'EMS Administrator Approval', role: 'ems_admin' },
   ],
 };
 export const RUN_EVAL_ITEMS = RUN_EVAL.sections.flatMap((s) => s.items);
@@ -623,6 +623,16 @@ export function initialDocuments() {
     { type: 'essay', key: 'main', data: { criteria: {} } },
   ];
 }
+
+// Run evaluations waiting for the EMS administrator: trainee and preceptor have signed, EMS admin has not.
+export function awaitingEmsReview(doc, signatures) {
+  if (doc.type !== 'run_eval') return false;
+  const has = (slot) => signatures.some((g) => g.document_id === doc.id && g.slot === slot);
+  return has('trainee') && has('preceptor') && !has('ems_admin');
+}
+
+// EMS administrators are FTOs or administrators an administrator has marked as such.
+export const isEmsAdmin = (p) => !!p && !p.disabled && (p.role === 'fto' || p.role === 'admin') && p.ems_admin === true;
 
 export function requiredSigsSigned(doc, signatures) {
   const sigs = DOC_TYPES[doc.type].sigs(doc).filter((s) => !s.optional);

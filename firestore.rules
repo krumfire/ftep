@@ -38,7 +38,7 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (signedIn() && userId == uid() && unchanged('role') && unchanged('email')
             && unchanged('disabled') && unchanged('deleted_at') && unchanged('deleted_by')
-            && unchanged('can_create_sessions') && unchanged('status')
+            && unchanged('can_create_sessions') && unchanged('ems_admin') && unchanged('status')
             && unchanged('approved_by') && unchanged('approved_at'))
         || (isStaff() && resource.data.get('status', 'active') == 'pending'
             && request.resource.data.status in ['active', 'denied']
@@ -115,6 +115,8 @@ service cloud.firestore {
           (request.resource.data.slot_role == 'trainee' && session(request.resource.data.session_id).trainee_id == uid())
           || (request.resource.data.slot_role == 'fto' && isStaff())
           || (request.resource.data.slot_role == 'admin' && isAdmin())
+          || (request.resource.data.slot_role == 'ems_admin'
+              && (isAdmin() || (isStaff() && me().get('ems_admin', false) == true)))
         );
       allow update: if false;
       allow delete: if isAdmin();

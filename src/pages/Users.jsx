@@ -34,6 +34,14 @@ export default function Users() {
     } catch (e) { setErr(e.message); }
   };
 
+  const setEms = async (p, on) => {
+    setErr('');
+    try {
+      await backend.updateProfile(p.id, { ems_admin: on });
+      await load();
+    } catch (e) { setErr(e.message); }
+  };
+
   const setRole = async (p, role) => {
     if (p.id === user.id && role !== 'admin' && !window.confirm('Remove your own admin access?')) return;
     setErr('');
@@ -229,9 +237,9 @@ export default function Users() {
       </div>
       <div className="table-wrap mt">
         <table className="tbl stack">
-          <thead><tr><th>Name</th><th>Email</th><th>Rank</th><th>ID #</th><th>Role</th><th>New sessions</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Rank</th><th>ID #</th><th>Role</th><th>New sessions</th><th>EMS admin</th><th></th></tr></thead>
           <tbody>
-            {shown.length === 0 && <tr><td colSpan={7} className="muted">{showDeleted ? 'No deleted users.' : 'No users match.'}</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={8} className="muted">{showDeleted ? 'No deleted users.' : 'No users match.'}</td></tr>}
             {shown.map((p) => (
               <tr key={p.id}>
                 <td data-label="Name"><b>{p.full_name}</b>{p.status === 'pending' && <span className="badge warn">Waiting for approval</span>}{p.status === 'denied' && <span className="badge muted-badge">Denied</span>}</td>
@@ -251,6 +259,14 @@ export default function Users() {
                           onChange={(e) => setCanCreate(p, e.target.checked)} /> {p.can_create_sessions !== false ? 'Allowed' : 'Not allowed'}
                       </label>
                     ) : <span className="muted">Not allowed</span>}
+                </td>
+                <td data-label="EMS admin">
+                  {p.role === 'fto' || p.role === 'admin' ? (
+                    <label className="check" title="EMS administrators review and sign run evaluations after the FTO and trainee sign">
+                      <input type="checkbox" checked={p.ems_admin === true} disabled={p.disabled}
+                        onChange={(e) => setEms(p, e.target.checked)} /> {p.ems_admin === true ? 'Yes' : 'No'}
+                    </label>
+                  ) : <span className="muted">FTOs and admins only</span>}
                 </td>
                 <td data-label="">
                   {p.disabled ? (

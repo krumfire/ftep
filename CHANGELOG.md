@@ -4,6 +4,13 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.17.0 (2026-12-30)
+
+- EMS administrators: on Admin > Users, mark one or more FTOs or administrators as EMS administrator. They sign the existing EMS Administrator Approval line on run evaluations
+- Once the FTO and the trainee have both signed a run evaluation, every EMS administrator gets an email and push notification to review and sign it
+- EMS administrators see "Waiting for EMS Administrator signature" on their home page
+- Admin > FTEP Sessions lists every run evaluation waiting for the EMS administrator, with a "Remind EMS administrators" button that emails and pushes them the list
+
 ## 1.16.1 (2026-12-30)
 
 - Removed the New buttons for run and megacode evaluations from the session page; start new ones from their list pages

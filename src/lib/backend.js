@@ -114,6 +114,9 @@ const AUDIT = {
       if ('role' in patch && patch.role !== before?.role) {
         return { action: 'user.role_changed', category: 'Users', target_id: id, summary: `Changed role of ${name}: ${ROLES[before?.role] || before?.role} → ${ROLES[patch.role] || patch.role}` };
       }
+      if ('ems_admin' in patch && Object.keys(patch).length === 1) {
+        return { action: 'user.ems_admin', category: 'Users', target_id: id, summary: `${patch.ems_admin ? 'Made' : 'Removed'} ${name} ${patch.ems_admin ? 'an' : 'as'} EMS administrator` };
+      }
       if ('can_create_sessions' in patch && Object.keys(patch).length === 1) {
         return { action: 'user.session_permission', category: 'Users', target_id: id, summary: `${patch.can_create_sessions ? 'Allowed' : 'Blocked'} ${name} ${patch.can_create_sessions ? 'to start' : 'from starting'} new FTEP sessions` };
       }
@@ -152,6 +155,9 @@ const AUDIT = {
 
   createDocument: {
     log: ([sid], doc) => ({ action: 'form.created', category: 'Forms', session_id: sid, target_id: doc.id, summary: `Created ${docTitle(doc)}` }),
+  },
+  remindEmsAdmins: {
+    log: (_, r) => r?.waiting ? { action: 'ems.reminder', category: 'Notifications', summary: `Reminded ${r.admins} EMS administrator(s) of ${r.waiting} run evaluation(s) waiting for signature` } : null,
   },
   updateDocument: {
     pre: ([id]) => base.getDocument(id).catch(() => null),

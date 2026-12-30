@@ -3,6 +3,16 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.17.0',
+    date: '2026-12-30',
+    changes: [
+      'EMS administrators: on Admin > Users, mark one or more FTOs or administrators as EMS administrator. They sign the existing EMS Administrator Approval line on run evaluations',
+      'Once the FTO and the trainee have both signed a run evaluation, every EMS administrator gets an email and push notification to review and sign it',
+      'EMS administrators see "Waiting for EMS Administrator signature" on their home page',
+      'Admin > FTEP Sessions lists every run evaluation waiting for the EMS administrator, with a "Remind EMS administrators" button that emails and pushes them the list',
+    ],
+  },
+  {
     version: '1.16.1',
     date: '2026-12-30',
     changes: ['Removed the New buttons for run and megacode evaluations from the session page; start new ones from their list pages'],

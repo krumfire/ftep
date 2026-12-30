@@ -10,10 +10,10 @@ import {
   initializeFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
   query, where, writeBatch, serverTimestamp, orderBy, limit as qLimit, startAfter,
 } from 'firebase/firestore';
-import { initialDocuments, docTitle } from '../forms/definitions.js';
+import { initialDocuments, docTitle, awaitingEmsReview, isEmsAdmin } from '../forms/definitions.js';
 import { uploadToCloudinary } from './cloudinary.js';
 import { drawScenarios } from '../scenarios/index.js';
-import { sendEmails, sendPasswordEmail, requestPasswordReset, welcomeMessages, sessionMessages, firstLoginMessages, approvalRequestMessages, approvedMessages, runEvalSavedMessages, sendPush, appUrl } from './notify.js';
+import { sendEmails, sendPasswordEmail, requestPasswordReset, welcomeMessages, sessionMessages, firstLoginMessages, approvalRequestMessages, approvedMessages, runEvalSavedMessages, sendPush, appUrl, emsReadyMessages, emsReminderMessages } from './notify.js';
 import * as push from './push.js';
 
 const config = {
@@ -66,6 +66,25 @@ async function requireUser() {
   return u;
 }
 const isStaff = (u) => u && (u.role === 'fto' || u.role === 'admin');
+
+async function notifyEmsIfReady(session, documentId, actor) {
+  const d = withId(await getDoc(doc(fs, 'documents', documentId)));
+  if (d.type !== 'run_eval') return;
+  const sigs = (await getDocs(query(collection(fs, 'signatures'), where('document_id', '==', documentId),
+    ...(isStaff(actor) ? [] : [where('trainee_id', '==', actor.id)])))).docs.map(withId);
+  if (!awaitingEmsReview(d, sigs)) return;
+  const admins = (await getDocs(query(collection(fs, 'profiles'), where('ems_admin', '==', true)))).docs.map(withId).filter(isEmsAdmin);
+  if (!admins.length) return;
+  const title = docTitle(d);
+  const url = appUrl(`/s/${session.id}/d/${documentId}`);
+  const fto = sigs.find((g) => g.slot === 'preceptor')?.signer_name;
+  const getToken = () => auth.currentUser.getIdToken();
+  await sendMail(emsReadyMessages(admins, { trainee: session.trainee_name, runTitle: title, fto, url }));
+  await Promise.all(admins.map((a) => sendPush({
+    uid: a.id, title: 'Run evaluation ready for your signature',
+    body: `${session.trainee_name}: ${title} is signed by the FTO and trainee.`, url,
+  }, getToken)));
+}
 
 // ---- email (Google Apps Script, see notify.js) ----
 const sendMail = (messages) => sendEmails(messages, () => auth.currentUser.getIdToken());
@@ -374,6 +393,40 @@ export const firebaseBackend = {
     return saved;
   }),
 
+  // ---- EMS administrator review of run evaluations ----
+  emsWaiting: wrap(async () => {
+    const u = await requireUser();
+    if (!isStaff(u)) return [];
+    const [docs, sigs, sessions] = await Promise.all([
+      getDocs(query(collection(fs, 'documents'), where('type', '==', 'run_eval'))),
+      getDocs(query(collection(fs, 'signatures'), where('slot', 'in', ['trainee', 'preceptor', 'ems_admin']))),
+      getDocs(collection(fs, 'sessions')),
+    ]);
+    const allSigs = sigs.docs.map(withId);
+    const byId = Object.fromEntries(sessions.docs.map((d) => [d.id, withId(d)]));
+    return docs.docs.map(withId).filter((d) => awaitingEmsReview(d, allSigs) && byId[d.session_id])
+      .map((d) => ({ doc: d, session: byId[d.session_id] }))
+      .sort((a, b) => (a.doc.data?.date || '').localeCompare(b.doc.data?.date || ''));
+  }),
+  // Admin button: email + push every EMS administrator the list of run evaluations waiting on them.
+  remindEmsAdmins: wrap(async () => {
+    const u = await requireUser();
+    if (u.role !== 'admin') throw new Error('Only administrators can send reminders.');
+    const waiting = await firebaseBackend.emsWaiting();
+    const admins = (await getDocs(query(collection(fs, 'profiles'), where('ems_admin', '==', true)))).docs.map(withId).filter(isEmsAdmin);
+    if (!admins.length) throw new Error('No EMS administrators are assigned. Mark one on Admin > Users.');
+    if (!waiting.length) return { waiting: 0, admins: admins.length, emailed: 0 };
+    const items = waiting.map(({ doc: d, session: ss }) => ({ trainee: ss.trainee_name, title: docTitle(d), url: appUrl(`/s/${ss.id}/d/${d.id}`) }));
+    const getToken = () => auth.currentUser.getIdToken();
+    await sendMail(emsReminderMessages(admins, items, u));
+    await Promise.all(admins.map((a) => sendPush({
+      uid: a.id, title: 'Run evaluations waiting for you',
+      body: `${items.length} run evaluation${items.length === 1 ? ' is' : 's are'} waiting for your review and signature.`,
+      url: items.length === 1 ? items[0].url : appUrl('/'),
+    }, getToken)));
+    return { waiting: waiting.length, admins: admins.length, emailed: admins.length };
+  }),
+
   // ---- push notifications on this device ----
   pushSupported: () => push.supported(),
   pushEnabled: async () => { const u = await requireUser(); return push.enabled(u.id); },
@@ -405,6 +458,7 @@ export const firebaseBackend = {
     if (slot_role === 'trainee' && s.trainee_id !== u.id) throw new Error('Only the trainee on this session can sign here.');
     if (slot_role === 'fto' && !isStaff(u)) throw new Error('Only an FTO or administrator can sign here.');
     if (slot_role === 'admin' && u.role !== 'admin') throw new Error('Only an administrator can sign here.');
+    if (slot_role === 'ems_admin' && u.role !== 'admin' && !isEmsAdmin(u)) throw new Error('Only an EMS administrator can sign here.');
     // Deterministic id = one signature per slot per document.
     const id = `${document_id}_${slot}`;
     // (No read-before-write: trainees can't read a signature that doesn't exist yet. If the slot is
@@ -415,6 +469,9 @@ export const firebaseBackend = {
       signed_at: nowIso(), server_time: serverTimestamp(),
     };
     await setDoc(doc(fs, 'signatures', id), sig);
+    // Once the trainee and the preceptor have both signed a run evaluation, ask the EMS
+    // administrator(s) to review and sign it (sent in the background).
+    if (slot === 'trainee' || slot === 'preceptor') notifyEmsIfReady(s, document_id, u).catch((e) => console.warn('EMS notify failed', e));
     return { id, ...sig };
   }),
   removeSignature: wrap(async (id) => {

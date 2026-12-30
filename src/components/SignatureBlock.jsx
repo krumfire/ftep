@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import SignaturePad from './SignaturePad.jsx';
 import { backend } from '../lib/backend.js';
-import { DOC_TYPES, ROLES, requiredSigsSigned } from '../forms/definitions.js';
+import { DOC_TYPES, ROLES, requiredSigsSigned, isEmsAdmin } from '../forms/definitions.js';
 import { fmtDateTime } from '../lib/util.js';
 import { IconButton } from './Icon.jsx';
 
@@ -10,6 +10,7 @@ export function canSignSlot(slot, user, session) {
   if (slot.role === 'trainee') return session.trainee_id === user.id;
   if (slot.role === 'fto') return user.role === 'fto' || user.role === 'admin';
   if (slot.role === 'admin') return user.role === 'admin';
+  if (slot.role === 'ems_admin') return user.role === 'admin' || isEmsAdmin(user);
   return false;
 }
 
@@ -80,7 +81,7 @@ export default function SignatureBlock({ doc, session, user, signatures, onChang
               ) : (
                 <>
                   <div className="sig-empty">Not signed</div>
-                  <div className="muted small">Signed by: {slot.role === 'trainee' ? 'the trainee' : ROLES[slot.role]}</div>
+                  <div className="muted small">Signed by: {slot.role === 'trainee' ? 'the trainee' : slot.role === 'ems_admin' ? 'an EMS Administrator' : ROLES[slot.role]}</div>
                   {!readOnly && canSignSlot(slot, user, session) && (
                     <IconButton icon="pen" label="Sign" className="primary small no-print" onClick={() => start(slot)} />
                   )}

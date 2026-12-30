@@ -10,7 +10,7 @@
  *     The script creates a Firebase "set your password" link for `passwordFor` and puts it where
  *     the message says __PASSWORD_LINK__. Only administrators may send these for other people.
  *  3. Forgot password { action: 'reset', email, continueUrl }   (no sign-in needed)
- *  4. Push notification { action: 'push', idToken, uid, title, body, url }   (FTOs and admins only)
+ *  4. Push notification { action: 'push', idToken, uid, title, body, url }   (FTOs and admins; anyone to an EMS administrator)
  *     The script sends its own fixed email with a password link, only to registered, active users.
  *
  * Abuse protection:
@@ -82,9 +82,12 @@ function doPost(e) {
 // collection), through Firebase Cloud Messaging. Only FTOs and administrators can send.
 function push_(req, caller, cfg) {
   var me = getProfile_(caller.localId, cfg);
-  if (!me || me.disabled || (me.role !== 'fto' && me.role !== 'admin')) return { ok: false, error: 'Only FTOs and administrators can send notifications' };
   var target = getProfile_(String(req.uid || ''), cfg);
   if (!target || target.disabled) return { ok: false, error: 'Unknown user' };
+  // FTOs and administrators can notify anyone. Any signed-in user can notify an EMS administrator
+  // (a trainee's signature can be the one that makes a run evaluation ready for review).
+  var staff = me && !me.disabled && (me.role === 'fto' || me.role === 'admin');
+  if (!staff && !(me && !me.disabled && target.ems_admin === true)) return { ok: false, error: 'Only FTOs and administrators can send notifications' };
   var rows = googleApi_('https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(cfg.projectId) + '/databases/(default)/documents:runQuery', {
     structuredQuery: {
       from: [{ collectionId: 'push_tokens' }],

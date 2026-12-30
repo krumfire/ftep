@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { backend } from '../lib/backend.js';
 import { sessionProgress, download, toCsv, today } from '../lib/util.js';
 import Icon, { IconButton, MoreMenu } from '../components/Icon.jsx';
+import EmsReview from '../components/EmsReview.jsx';
 
 export default function Admin() {
   const [all, setAll] = useState(null);
@@ -86,6 +87,7 @@ export default function Admin() {
         </div>
       </div>
       {err && <div className="alert error">{err}</div>}
+      <div className="no-print"><EmsReview remind /></div>
       <div className="row gap wrap mt no-print">
         <input placeholder="Search trainee or FTO…" value={q} onChange={(e) => setQ(e.target.value)} className="grow" />
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="auto">

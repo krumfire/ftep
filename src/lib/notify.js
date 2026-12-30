@@ -85,6 +85,35 @@ Saved: {{when}}
 
 Open it: {{docUrl}}`,
   },
+  ems_review_ready: {
+    subject: 'Run evaluation ready for your review: {{trainee}}',
+    html: wrap(`<p>Hello {{name}},</p>
+<p>The FTO and trainee have signed a run evaluation that now needs your review and signature as EMS Administrator.</p>
+<p><b>Trainee:</b> {{trainee}}<br><b>Evaluation:</b> {{runTitle}}<br><b>Preceptor:</b> {{fto}}</p>
+${button('{{docUrl}}', 'Review and sign')}`),
+    text: `Hello {{name}},
+
+The FTO and trainee have signed a run evaluation that now needs your review and signature as EMS Administrator.
+Trainee: {{trainee}}
+Evaluation: {{runTitle}}
+Preceptor: {{fto}}
+
+Review and sign: {{docUrl}}`,
+  },
+  ems_review_reminder: {
+    subject: '{{count}} run evaluation(s) waiting for your signature',
+    html: wrap(`<p>Hello {{name}},</p>
+<p>These run evaluations are signed by the FTO and trainee and are waiting for your review and signature as EMS Administrator:</p>
+{{raw_list}}
+<p>Sent by {{sentBy}}.</p>
+${button('{{appUrl}}', 'Open the FTEP app')}`),
+    text: `Hello {{name}},
+
+These run evaluations are waiting for your review and signature as EMS Administrator:
+{{listText}}
+
+Sent by {{sentBy}}. Open the app: {{appUrl}}`,
+  },
   first_login: {
     subject: 'New FTEP user signed in: {{userName}}',
     html: wrap(`<p>{{userName}} has signed in to the FTEP app for the first time.</p>
@@ -217,6 +246,23 @@ export async function sendPush({ uid, title, body, url }, getToken) {
   } catch (e) {
     console.warn('Push failed', e);
   }
+}
+
+export function emsReadyMessages(admins, { trainee, runTitle, fto, url }) {
+  return admins.filter((a) => a.email).map((a) => ({
+    to: [a.email], template: 'ems_review_ready', data: { name: a.full_name, trainee, runTitle, fto: fto || '—', docUrl: url },
+  }));
+}
+
+// items: [{ trainee, title, url }]
+export function emsReminderMessages(admins, items, sender) {
+  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const list = '<ul>' + items.map((i) => `<li><a href="${esc(i.url)}">${esc(i.trainee)}: ${esc(i.title)}</a></li>`).join('') + '</ul>';
+  const listText = items.map((i) => `- ${i.trainee}: ${i.title} ${i.url}`).join('\n');
+  return admins.filter((a) => a.email).map((a) => ({
+    to: [a.email], template: 'ems_review_reminder',
+    data: { name: a.full_name, count: String(items.length), raw_list: list, listText, sentBy: sender?.full_name || 'an administrator', appUrl: appUrl() },
+  }));
 }
 
 export function firstLoginMessages(profile, admins, { selfRegistered }) {

@@ -5,6 +5,8 @@ import { useAuth } from '../App.jsx';
 import { sessionProgress, fmtDate, canStartSessions } from '../lib/util.js';
 import { IconButton } from '../components/Icon.jsx';
 import PendingApprovals from '../components/PendingApprovals.jsx';
+import EmsReview from '../components/EmsReview.jsx';
+import { isEmsAdmin } from '../forms/definitions.js';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -34,6 +36,7 @@ export default function Dashboard() {
       </div>
       {staff && <PendingApprovals />}
       {!staff && <PushNudge uid={user.id} />}
+      {isEmsAdmin(user) && <EmsReview hideWhenEmpty />}
       {err && <div className="alert error">{err}</div>}
       {!rows && !err && <p className="muted">Loading…</p>}
       {rows && rows.length === 0 && (
