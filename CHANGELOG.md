@@ -4,6 +4,10 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.16.1 (2026-12-30)
+
+- Removed the New buttons for run and megacode evaluations from the session page; start new ones from their list pages
+
 ## 1.16.0 (2026-12-30)
 
 - Run Evaluations and Megacode Evaluations each have their own page (newest first, with the evaluator and signature status), so they no longer fill up the session page

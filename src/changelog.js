@@ -3,6 +3,11 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.16.1',
+    date: '2026-12-30',
+    changes: ['Removed the New buttons for run and megacode evaluations from the session page; start new ones from their list pages'],
+  },
+  {
     version: '1.16.0',
     date: '2026-12-30',
     changes: [

@@ -13,8 +13,8 @@ const GROUPS = [
   { title: 'Workbook', types: ['completion', 'workbook'] },
   { title: 'Skills / Procedure Check Lists', types: ['checklist'] },
   { title: 'Airway Skill Check Off', types: ['airway'] },
-  { title: 'Megacode Evaluations', types: ['megacode'], add: 'megacode', page: 'megacodes', unit: ['megacode', 'megacodes'] },
-  { title: 'Run Evaluations', types: ['run_eval'], add: 'run_eval', page: 'runs', unit: ['run', 'runs'] },
+  { title: 'Megacode Evaluations', types: ['megacode'], page: 'megacodes', unit: ['megacode', 'megacodes'] },
+  { title: 'Run Evaluations', types: ['run_eval'], page: 'runs', unit: ['run', 'runs'] },
   { title: 'Trainee Evaluation of FTO & Essay', types: ['trainee_fto_eval', 'essay'] },
 ];
 
@@ -36,19 +36,6 @@ export default function SessionView() {
 
   const p = sessionProgress(session, docs, sigs);
   const name = (id) => profiles.find((x) => x.id === id)?.full_name;
-
-  const add = async (type) => {
-    setErr('');
-    try {
-      const data = type === 'run_eval'
-        ? { date: today(), evaluator_id: user.id, evaluator_name: user.full_name, scores: {} }
-        : { date: today(), fto_name: user.full_name, ratings: {} };
-      const d = await backend.createDocument(sid, type, `${type}-${Date.now()}`, data);
-      nav(`/s/${sid}/d/${d.id}`);
-    } catch (e) {
-      setErr(e.message);
-    }
-  };
 
   const addScenarios = async () => {
     setErr('');
@@ -145,7 +132,6 @@ export default function SessionView() {
           <section key={g.title} className="mt">
             <div className="row between section-head">
               <h2>{g.title}</h2>
-              {g.add && staff && <IconButton label="New" className="small primary" onClick={() => add(g.add)} />}
             </div>
             {g.page ? (
               // Run and megacode evaluations pile up over time, so each gets its own page (one line here).
