@@ -183,7 +183,7 @@ textarea { resize: vertical; }
 .session-card { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 0.4rem; }
 .session-card:hover { border-color: var(--accent); }
 .progress { height: 8px; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
-.progress > div { height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); }
+.progress > div, .progress > span { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); }
 .small-bar { width: 80px; display: inline-block; vertical-align: middle; margin-right: 0.4rem; }
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.6rem; margin: 0.6rem 0; }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 0.8rem; }
@@ -463,3 +463,8 @@ select.auto-width { width: auto; }
 .eval-day-head > span:first-child { flex: 1; }
 .eval-day > .doc-list { margin: 0 0.6rem 0.6rem; }
 @media print { .eval-day > .doc-list { display: block !important; } }
+
+.cl-progress { display: inline-flex; align-items: center; gap: 0.4rem; }
+.cl-progress .progress { display: block; width: 70px; }
+.cl-pct { font-size: 0.8rem; font-weight: 600; color: var(--muted); min-width: 2.6rem; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { .cl-progress .progress { width: 40px; } }

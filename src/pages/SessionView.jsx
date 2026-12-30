@@ -4,7 +4,7 @@ import { backend } from '../lib/backend.js';
 import { useAuth } from '../App.jsx';
 import { useSessionBundle, exportSessionJson } from '../lib/useSession.js';
 import { docTitle } from '../forms/definitions.js';
-import { sortDocs, sessionProgress, docStatus, download, sessionDetailCsv, today } from '../lib/util.js';
+import { sortDocs, sessionProgress, docStatus, checklistProgress, download, sessionDetailCsv, today } from '../lib/util.js';
 import { SessionFields } from './NewSession.jsx';
 import Icon, { IconButton, MoreMenu } from '../components/Icon.jsx';
 import { CATEGORIES, scoreCheck } from '../scenarios/benchmarks.js';
@@ -158,6 +158,15 @@ export default function SessionView() {
                     <Link to={`/s/${sid}/d/${d.id}`}>
                       <span>{docTitle(d)}</span>
                       <span className="row gap">
+                        {d.type === 'checklist' && (() => {
+                          const cp = checklistProgress(d);
+                          return (
+                            <span className="cl-progress" title={`${cp.passed} of ${cp.total} tasks passed`}>
+                              <span className="progress"><span style={{ width: `${cp.percent}%` }} /></span>
+                              <span className="cl-pct">{cp.percent}%</span>
+                            </span>
+                          );
+                        })()}
                         {d.locked && <span className="badge">locked</span>}
                         <span className={`badge ${st.cls}`}>{st.label}</span>
                       </span>

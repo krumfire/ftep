@@ -89,6 +89,14 @@ export function sessionProgress(session, docs, sigs) {
   };
 }
 
+// Share of a check list's tasks that are passed and initialed.
+export function checklistProgress(doc) {
+  const c = CHECKLISTS.find((x) => x.key === doc.key);
+  const total = c ? c.tasks.length : 0;
+  const passed = Object.values(doc.data?.tasks || {}).filter((t) => t?.result === 'pass' && t?.stamp).length;
+  return { passed, total, percent: total ? Math.round((passed / total) * 100) : 0 };
+}
+
 export function docStatus(doc, sigs) {
   const slots = DOC_TYPES[doc.type].sigs(doc);
   const have = slots.filter((s) => sigs.some((g) => g.document_id === doc.id && g.slot === s.key));
