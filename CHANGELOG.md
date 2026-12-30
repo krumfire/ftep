@@ -4,6 +4,10 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.17.2 (2026-12-29)
+
+- Run and megacode evaluation lists are grouped by date, newest day first. Each day expands and collapses (the newest day starts open) and shows how many are signed
+
 ## 1.17.1 (2026-12-29)
 
 - All dates and times now use Central time (America/Chicago) on every device; times show CST or CDT
