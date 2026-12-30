@@ -4,6 +4,11 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.17.1 (2026-12-29)
+
+- All dates and times now use Central time (America/Chicago) on every device; times show CST or CDT
+- Fixed new forms defaulting to tomorrow's date after 6 PM, and form dates showing a day early in some places
+
 ## 1.17.0 (2026-12-30)
 
 - EMS administrators: on Admin > Users, mark one or more FTOs or administrators as EMS administrator. They sign the existing EMS Administrator Approval line on run evaluations

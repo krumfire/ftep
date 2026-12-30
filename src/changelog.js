@@ -3,6 +3,14 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.17.1',
+    date: '2026-12-29',
+    changes: [
+      'All dates and times now use Central time (America/Chicago) on every device; times show CST or CDT',
+      'Fixed new forms defaulting to tomorrow\'s date after 6 PM, and form dates showing a day early in some places',
+    ],
+  },
+  {
     version: '1.17.0',
     date: '2026-12-30',
     changes: [

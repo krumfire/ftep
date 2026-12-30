@@ -1,5 +1,6 @@
 // Demo backend: stores everything in this browser's localStorage.
 // For trying the app only. Data never leaves the device and is NOT secure.
+import { centralDay } from './util.js';
 import { initialDocuments, awaitingEmsReview, isEmsAdmin } from '../forms/definitions.js';
 import { drawScenarios } from '../scenarios/index.js';
 import { welcomeMessages, sessionMessages, firstLoginMessages, approvalRequestMessages, approvedMessages, renderText } from './notify.js';
@@ -289,7 +290,7 @@ export const demoBackend = {
     const at = now();
     const created = drawn.map((x, i) => ({
       id: uid(), ...x, order: i, session_id: sessionId, trainee_id: s.trainee_id, trainee_name: s.trainee_name || '',
-      results: {}, comments: '', date: at.slice(0, 10), evaluator_id: u.id, evaluator_name: u.full_name || '',
+      results: {}, comments: '', date: centralDay(at), evaluator_id: u.id, evaluator_name: u.full_name || '',
       locked: false, signature: null, created_by: u.id, created_at: at, updated_at: at,
     }));
     const d2 = db();

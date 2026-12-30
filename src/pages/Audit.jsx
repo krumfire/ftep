@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { backend } from '../lib/backend.js';
-import { download, toCsv, today, fmtDateTime } from '../lib/util.js';
+import { download, toCsv, today, fmtDateTime, centralDay } from '../lib/util.js';
 import { IconButton } from '../components/Icon.jsx';
 
 const PAGE = 500;
@@ -35,8 +35,8 @@ export default function Audit() {
   const shown = rows.filter((r) => {
     if (f.who && r.actor_name !== f.who) return false;
     if (f.category && r.category !== f.category) return false;
-    if (f.from && r.at.slice(0, 10) < f.from) return false;
-    if (f.to && r.at.slice(0, 10) > f.to) return false;
+    if (f.from && centralDay(r.at) < f.from) return false;
+    if (f.to && centralDay(r.at) > f.to) return false;
     if (f.q) {
       const hay = `${r.summary} ${r.details} ${r.trainee_name} ${r.actor_name} ${r.actor_email}`.toLowerCase();
       if (!hay.includes(f.q.toLowerCase())) return false;

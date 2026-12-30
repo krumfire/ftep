@@ -3,9 +3,21 @@ import { WORKBOOK, WORKBOOK_ITEM_COUNT, CHECKLISTS, AIRWAY, DOC_TYPES, requiredS
 export const initials = (name = '') =>
   name.split(/\s+/).filter(Boolean).map((w) => w[0].toUpperCase()).join('');
 
-export const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString() : '');
-export const fmtDateTime = (iso) => (iso ? new Date(iso).toLocaleString() : '');
-export const today = () => new Date().toISOString().slice(0, 10);
+// All dates and times are shown in Central time (Krum, TX), whatever time zone the device is in.
+export const TZ = 'America/Chicago';
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+// A form date such as "2026-12-29" is a calendar day, not a moment: never shift it by time zone.
+export const fmtDate = (v) => {
+  if (!v) return '';
+  if (DATE_ONLY.test(v)) { const [y, m, d] = v.split('-'); return `${+m}/${+d}/${y}`; }
+  return new Date(v).toLocaleDateString('en-US', { timeZone: TZ });
+};
+export const fmtDateTime = (iso) => (iso ? new Date(iso).toLocaleString('en-US', {
+  timeZone: TZ, month: 'numeric', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+}) : '');
+// Calendar day (YYYY-MM-DD) in Central time for a timestamp, or for now.
+export const centralDay = (iso) => new Date(iso || Date.now()).toLocaleDateString('en-CA', { timeZone: TZ });
+export const today = () => centralDay();
 
 export function stamp(user) {
   return { by: user.id, name: user.full_name, initials: initials(user.full_name), employee_id: user.employee_id || '', at: new Date().toISOString() };
@@ -112,26 +124,26 @@ export function sessionDetailCsv(session, docs, sigs, profileName) {
     if (d.type === 'workbook') {
       WORKBOOK.forEach((m, mi) => m.items.forEach((it, ii) => {
         const v = d.data?.items?.[`${mi}.${ii}`];
-        rows.push([t, title, `${m.module}: ${it.text}`, v?.stamp ? 'Complete' : '', v?.date || '', v?.stamp?.name || '', v?.stamp?.at || '']);
+        rows.push([t, title, `${m.module}: ${it.text}`, v?.stamp ? 'Complete' : '', v?.date || '', v?.stamp?.name || '', fmtDateTime(v?.stamp?.at)]);
       }));
     } else if (d.type === 'checklist') {
       const c = CHECKLISTS.find((x) => x.key === d.key);
       c.tasks.forEach((task, i) => {
         const v = d.data?.tasks?.[i];
-        rows.push([t, title, task, v?.result || '', v?.date || '', v?.stamp ? `${v.stamp.name} ${stampText(v.stamp)}` : '', v?.stamp?.at || '']);
+        rows.push([t, title, task, v?.result || '', v?.date || '', v?.stamp ? `${v.stamp.name} ${stampText(v.stamp)}` : '', fmtDateTime(v?.stamp?.at)]);
       });
     } else if (d.type === 'airway') {
       (d.data?.rows || []).forEach((r, i) => {
-        rows.push([t, title, `#${i + 1} ${r.airway_type || ''} @ ${r.location || ''}`, r.result === '1' ? 'Pass, no errors' : r.result === '2' ? 'Needs more practice' : '', r.date || '', r.stamp?.name || '', r.stamp?.at || '']);
+        rows.push([t, title, `#${i + 1} ${r.airway_type || ''} @ ${r.location || ''}`, r.result === '1' ? 'Pass, no errors' : r.result === '2' ? 'Needs more practice' : '', r.date || '', r.stamp?.name || '', fmtDateTime(r.stamp?.at)]);
       });
     } else if (d.type === 'run_eval') {
       const s = runEvalScore(d.data);
-      rows.push([t, title, 'Total score', `${s.total}/${s.max}`, d.data?.date || '', profileName(d.data?.evaluator_id) || '', d.updated_at]);
+      rows.push([t, title, 'Total score', `${s.total}/${s.max}`, d.data?.date || '', profileName(d.data?.evaluator_id) || '', fmtDateTime(d.updated_at)]);
     } else if (d.type === 'megacode') {
-      rows.push([t, title, 'Outcome', d.data?.outcome || '', d.data?.date || '', '', d.updated_at]);
+      rows.push([t, title, 'Outcome', d.data?.outcome || '', d.data?.date || '', '', fmtDateTime(d.updated_at)]);
     }
     for (const g of sigs.filter((x) => x.document_id === d.id)) {
-      rows.push([t, title, `Signature: ${g.slot}`, 'Signed', '', `${g.signer_name}${g.signer_employee_id ? ` #${g.signer_employee_id}` : ''}`, g.signed_at]);
+      rows.push([t, title, `Signature: ${g.slot}`, 'Signed', '', `${g.signer_name}${g.signer_employee_id ? ` #${g.signer_employee_id}` : ''}`, fmtDateTime(g.signed_at)]);
     }
   }
   return toCsv(rows);

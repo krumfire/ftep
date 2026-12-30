@@ -1,6 +1,7 @@
 // Firebase backend: Firebase Authentication (email/password) + Cloud Firestore.
 // Files (essays) are uploaded to Cloudinary (see cloudinary.js).
 // Access rules are enforced server-side by firestore.rules.
+import { centralDay } from './util.js';
 import { initializeApp, deleteApp } from 'firebase/app';
 import {
   getAuth, connectAuthEmulator, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
@@ -509,7 +510,7 @@ export const firebaseBackend = {
       const ref = doc(collection(fs, 'scenario_checks'));
       const item = {
         ...d, order: i, session_id: sessionId, trainee_id: s.trainee_id, trainee_name: s.trainee_name || '',
-        results: {}, comments: '', date: at.slice(0, 10), evaluator_id: u.id, evaluator_name: u.full_name || '',
+        results: {}, comments: '', date: centralDay(at), evaluator_id: u.id, evaluator_name: u.full_name || '',
         locked: false, signature: null, created_by: u.id, created_at: at, updated_at: at,
       };
       batch.set(ref, item);

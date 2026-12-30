@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   WORKBOOK, CHECKLISTS, AIRWAY, MEGACODE, RUN_EVAL, TRAINEE_FTO_EVAL, ESSAY, COMPLETION, checklistByKey,
 } from './definitions.js';
-import { stamp, stampText, today, runEvalScore, airwayCounts, fmtDate } from '../lib/util.js';
+import { stamp, stampText, today, runEvalScore, airwayCounts, fmtDate, fmtDateTime } from '../lib/util.js';
 import { backend } from '../lib/backend.js';
 import { IconButton } from '../components/Icon.jsx';
 
@@ -22,7 +22,7 @@ const Area = ({ value, onChange, disabled, rows = 4 }) => (
 );
 const DateIn = ({ value, onChange, disabled }) =>
   disabled ? (
-    <span className="ro-date">{value ? new Date(`${value}T12:00`).toLocaleDateString() : ''}</span>
+    <span className="ro-date">{fmtDate(value)}</span>
   ) : (
     <input type="date" value={value || ''} onChange={(e) => onChange(e.target.value)} />
   );
@@ -30,7 +30,7 @@ const DateIn = ({ value, onChange, disabled }) =>
 function StampCell({ value, onStamp, onClear, canStamp, user }) {
   if (value) {
     return (
-      <span className="stamp" title={`${value.name} · ${new Date(value.at).toLocaleString()}`}>
+      <span className="stamp" title={`${value.name} · ${fmtDateTime(value.at)}`}>
         {stampText(value)}
         {canStamp && (user.role === 'admin' || value.by === user.id) && (
           <button className="x no-print" onClick={onClear} aria-label="Remove initials">×</button>
@@ -448,7 +448,7 @@ export function EssayEditor({ doc, data, setData, session, ctx }) {
         {data.file ? (
           <div className="file-row">
             <button className="btn link" onClick={open}>{data.file.name}</button>
-            <span className="muted small">uploaded {new Date(data.file.uploaded_at).toLocaleString()} by {data.file.uploaded_by}</span>
+            <span className="muted small">uploaded {fmtDateTime(data.file.uploaded_at)} by {data.file.uploaded_by}</span>
             {url && <a className="btn small" href={url} download={data.file.name}>Download</a>}
           </div>
         ) : (

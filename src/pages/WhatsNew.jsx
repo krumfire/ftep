@@ -1,3 +1,4 @@
+import { fmtDate } from '../lib/util.js';
 import { CHANGELOG } from '../changelog.js';
 import { APP_VERSION, BUILD_ID } from '../version.js';
 
@@ -13,7 +14,7 @@ export default function WhatsNew() {
         <section key={r.version} className="card mt release">
           <div className="row between">
             <h2>Version {r.version}</h2>
-            <span className="muted small">{new Date(`${r.date}T12:00`).toLocaleDateString()}</span>
+            <span className="muted small">{fmtDate(r.date)}</span>
           </div>
           {r.fixes && <span className="badge warn">Fixes</span>}
           <ul>
