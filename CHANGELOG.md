@@ -4,6 +4,10 @@ All notable changes to the KFD Paramedic FTEP app. The app shows this list on it
 
 Versioning: MAJOR.MINOR.PATCH. PATCH = fixes, MINOR = new features. When shipping a change, bump `version` in `package.json` and add an entry to the top of `src/changelog.js` and this file.
 
+## 1.17.5 (2026-12-30)
+
+- Run and megacode date groups now start expanded; tap a date to collapse it
+
 ## 1.17.4 (2026-12-30)
 
 - Each check list under Skills / Procedure Check Lists shows its percent complete with a progress bar (tasks passed and initialed)

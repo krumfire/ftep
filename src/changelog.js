@@ -3,6 +3,11 @@
 // (and of CHANGELOG.md). Use MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 export const CHANGELOG = [
   {
+    version: '1.17.5',
+    date: '2026-12-30',
+    changes: ['Run and megacode date groups now start expanded; tap a date to collapse it'],
+  },
+  {
     version: '1.17.4',
     date: '2026-12-30',
     changes: ['Each check list under Skills / Procedure Check Lists shows its percent complete with a progress bar (tasks passed and initialed)'],

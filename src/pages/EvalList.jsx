@@ -75,9 +75,9 @@ export default function EvalList({ type }) {
       </div>
       {err && <div className="alert error">{err}</div>}
       {runs.length === 0 && <div className="card empty">No {cfg.title.toLowerCase()} yet.{staff ? ` Start one with “${cfg.newLabel}”.` : ''}</div>}
-      {groups.map(([date, list], gi) => (
-        // Each day expands and collapses; the newest day starts open.
-        <details key={date} className="eval-day" open={gi === 0}>
+      {groups.map(([date, list]) => (
+        // Each day expands and collapses; all days start open.
+        <details key={date} className="eval-day" open>
           <summary className="eval-day-head">
             <span>
               {date ? dayLabel(date) : 'No date'}
